@@ -750,6 +750,11 @@ pub enum Command {
             std::pin::Pin<Box<dyn std::future::Future<Output = Option<rfd::FileHandle>> + Send>>,
     },
     RemoveBackgroundPhoto,
+    PersonalTheme(crate::personal_theme::Operation),
+    ChooseThemeFile {
+        export: Option<(String, crate::personal_theme::Style)>,
+        selected: std::pin::Pin<Box<dyn std::future::Future<Output = Option<rfd::FileHandle>> + Send>>,
+    },
     /// Find the songs in the local files folder, off the UI thread, as the
     /// player does when it starts.
     ScanLocalFiles(std::path::PathBuf),
@@ -994,6 +999,7 @@ pub enum Event {
     /// The folder picked in the local files dialog; `None` when cancelled.
     LocalFilesFolderChosen(Option<std::path::PathBuf>),
     BackgroundPhoto(Result<crate::background_photo::Change, String>),
+    PersonalTheme(Result<crate::personal_theme::Outcome, String>),
     /// The songs in `folder`, by the `spotify:local:` URIs they play for.
     LocalFiles {
         folder: std::path::PathBuf,
@@ -1427,6 +1433,19 @@ impl Backend {
         self.send(Command::ChooseBackgroundPhoto {
             selected: Box::pin(selected),
         });
+    }
+
+    pub(crate) fn choose_theme_file(&self, export: Option<(String, crate::personal_theme::Style)>) {
+        let dialog = rfd::AsyncFileDialog::new()
+            .set_title("Spoty theme")
+            .add_filter("Spoty theme", &["spoty-theme"]);
+        let selected = if export.is_some() {
+            Box::pin(dialog.set_file_name("My theme.spoty-theme").save_file())
+                as std::pin::Pin<Box<dyn std::future::Future<Output = Option<rfd::FileHandle>> + Send>>
+        } else {
+            Box::pin(dialog.pick_file())
+        };
+        self.send(Command::ChooseThemeFile { export, selected });
     }
 
     pub fn api(&self, request: ApiRequest) {
@@ -2361,6 +2380,39 @@ impl Worker {
                     tokio::spawn(async move {
                         let folder = selected.await.map(|folder| folder.path().to_path_buf());
                         let _ = events.send(Event::LocalFilesFolderChosen(folder));
+                        waker.wake();
+                    });
+                }
+                request @ (Command::PersonalTheme(_) | Command::ChooseThemeFile { .. }) => {
+                    let root = self.dirs.config.clone();
+                    let events = self.events.clone();
+                    let waker = self.waker.clone();
+                    tokio::spawn(async move {
+                        let operation = match request {
+                            Command::PersonalTheme(operation) => operation,
+                            Command::ChooseThemeFile { export, selected } => {
+                                let Some(file) = selected.await else {
+                                    let _ = events.send(Event::PersonalTheme(Ok(crate::personal_theme::Outcome {
+                                        names: Vec::new(), applied: None, message: None,
+                                    })));
+                                    waker.wake();
+                                    return;
+                                };
+                                match export {
+                                    Some((name, style)) => crate::personal_theme::Operation::Export {
+                                        name, style, path: file.path().to_path_buf(),
+                                    },
+                                    None => crate::personal_theme::Operation::Import(file.path().to_path_buf()),
+                                }
+                            }
+                            _ => unreachable!(),
+                        };
+                        let result = tokio::task::spawn_blocking(move || {
+                            crate::personal_theme::execute(&root, operation)
+                        }).await
+                            .map_err(|error| error.to_string())
+                            .and_then(|result| result.map_err(|error| error.to_string()));
+                        let _ = events.send(Event::PersonalTheme(result));
                         waker.wake();
                     });
                 }

@@ -9,9 +9,9 @@ use crate::model::Action;
 use crate::theme::{self, Icon, Palette};
 
 /// Backgrounds for dense lists need more coverage than the surrounding chrome.
-pub(super) fn list_fill(color: Color32) -> Color32 {
+pub(super) fn opacity(color: Color32, amount: f32) -> Color32 {
     let [red, green, blue, _] = color.to_srgba_unmultiplied();
-    Color32::from_rgba_unmultiplied(red, green, blue, 239)
+    Color32::from_rgba_unmultiplied(red, green, blue, (amount.clamp(0.0, 1.0) * 255.0) as u8)
 }
 
 pub(super) fn list_surface(
@@ -25,7 +25,7 @@ pub(super) fn list_surface(
     }
     let palette = app.palette;
     egui::Frame::new()
-        .fill(list_fill(palette.panel))
+        .fill(opacity(palette.panel, app.settings.list_opacity))
         .stroke(egui::Stroke::new(1.0, palette.outline))
         .corner_radius(theme::RADIUS)
         .inner_margin(egui::Margin::symmetric(8, 4))
@@ -70,6 +70,7 @@ pub(super) fn editor(app: &mut App, ui: &mut egui::Ui) {
     let picker = ui.id().with("background-eyedropper");
     let mut picking: Option<usize> = ui.data(|data| data.get_temp(picker));
     let mut changed = false;
+    saved_themes(app, ui);
     ui.add_enabled_ui(!app.background_photo_busy, |ui| {
         ui.horizontal_wrapped(|ui| {
             if theme::soft_button(ui, &palette, Some(Icon::Plus), &gettext(locale, "Choose photo"), false)
@@ -111,6 +112,19 @@ pub(super) fn editor(app: &mut App, ui: &mut egui::Ui) {
     }
 
     ui.add_space(12.0);
+    for (label, value) in [
+        (gettext(locale, "Panel opacity"), &mut app.settings.panel_opacity),
+        (gettext(locale, "Library opacity"), &mut app.settings.library_opacity),
+        (gettext(locale, "Track list opacity"), &mut app.settings.list_opacity),
+        (gettext(locale, "Player opacity"), &mut app.settings.player_opacity),
+    ] {
+        let mut percent = (*value * 100.0).round();
+        if ui.add(egui::Slider::new(&mut percent, 0.0..=100.0).text(label.as_ref()).suffix("%")).changed() {
+            *value = percent / 100.0;
+            changed = true;
+        }
+    }
+    ui.add_space(8.0);
     if ui.checkbox(&mut app.settings.use_personal_palette, gettext(locale, "Use my palette")).changed() {
         if app.settings.use_personal_palette {
             app.settings.personal_palette.get_or_insert(palette);
@@ -187,7 +201,59 @@ pub(super) fn editor(app: &mut App, ui: &mut egui::Ui) {
         app.settings.use_personal_palette = true;
         changed = true;
     }
+    ui.add_space(10.0);
+    egui::Frame::new()
+        .fill(edited.panel)
+        .stroke(egui::Stroke::new(1.0, edited.outline))
+        .corner_radius(10)
+        .inner_margin(egui::Margin::same(12))
+        .show(ui, |ui| {
+            theme::text(ui, gettext(locale, "Theme preview"), theme::bold(16.0), edited.text);
+            theme::text(ui, "Spoty · Artist", theme::regular(13.0), edited.secondary);
+            ui.horizontal(|ui| {
+                theme::circle_button(ui, Icon::PlayFilled, 32.0, edited.accent,
+                    edited.accent_hover, edited.on_accent, "Play");
+                theme::text(ui, gettext(locale, "Now playing"), theme::medium(14.0), edited.text);
+            });
+        });
     if changed {
         app.actions.push(Action::SettingsChanged);
     }
+}
+
+fn saved_themes(app: &mut App, ui: &mut egui::Ui) {
+    let palette = app.palette;
+    let id = ui.id().with("personal-theme-name");
+    let mut name = ui.data(|data| data.get_temp::<String>(id)).unwrap_or_default();
+    ui.add(egui::TextEdit::singleline(&mut name).hint_text(gettext(app.locale, "Theme name")));
+    ui.data_mut(|data| data.insert_temp(id, name.clone()));
+    let style = crate::personal_theme::Style::capture(&app.settings, palette);
+    ui.add_enabled_ui(!app.personal_theme_busy && !app.background_photo_busy, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            if ui.add_enabled(!name.trim().is_empty(), egui::Button::new(gettext(app.locale, "Save theme"))).clicked() {
+                app.personal_theme_busy = true;
+                app.backend.send(Command::PersonalTheme(crate::personal_theme::Operation::Save {
+                    name: name.clone(), style: style.clone(),
+                }));
+            }
+            if ui.button(gettext(app.locale, "Import theme")).clicked() {
+                app.personal_theme_busy = true;
+                app.backend.choose_theme_file(None);
+            }
+            if ui.button(gettext(app.locale, "Export theme")).clicked() {
+                app.personal_theme_busy = true;
+                let name = if name.trim().is_empty() { "My theme".to_owned() } else { name.clone() };
+                app.backend.choose_theme_file(Some((name, style.clone())));
+            }
+        });
+        ui.horizontal_wrapped(|ui| {
+            for saved in &app.personal_theme_names {
+                if ui.button(saved).clicked() {
+                    app.personal_theme_busy = true;
+                    app.backend.send(Command::PersonalTheme(crate::personal_theme::Operation::Apply(saved.clone())));
+                }
+            }
+        });
+    });
+    ui.add_space(10.0);
 }

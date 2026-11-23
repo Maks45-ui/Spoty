@@ -146,6 +146,21 @@ pub fn import(source: &Path, destination: &Path) -> anyhow::Result<Change> {
     load(destination)
 }
 
+pub fn import_bytes(bytes: &[u8], destination: &Path) -> anyhow::Result<Change> {
+    anyhow::ensure!(bytes.len() as u64 <= MAX_INPUT_BYTES, "Image exceeds 50 MB");
+    let mut reader = image::ImageReader::new(std::io::Cursor::new(bytes)).with_guessed_format()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(8192);
+    limits.max_image_height = Some(8192);
+    limits.max_alloc = Some(128 * 1024 * 1024);
+    reader.limits(limits);
+    let image = reader.decode()?.thumbnail(MAX_SIDE, MAX_SIDE).to_rgb8();
+    let mut encoded = Vec::new();
+    image::codecs::jpeg::JpegEncoder::new_with_quality(&mut encoded, 88).encode_image(&image)?;
+    fastframe_file::write(destination, encoded)?;
+    load(destination)
+}
+
 pub fn remove(path: &Path) -> io::Result<()> {
     match std::fs::remove_file(path) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),

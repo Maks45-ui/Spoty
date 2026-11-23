@@ -8,6 +8,7 @@ pub mod appearance;
 pub mod auth;
 pub mod autoscroll;
 mod background_photo;
+mod personal_theme;
 pub mod backend;
 pub mod bidi;
 pub mod cast;

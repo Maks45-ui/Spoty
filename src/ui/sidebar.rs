@@ -1068,6 +1068,19 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     {
         app.actions.push(Action::FocusSearch);
     }
+    if nav_row(
+        ui,
+        &palette,
+        Icon::Clock,
+        &gettext(locale, "Listening history"),
+        page == Page::Queue && app.queue_tab == crate::model::QueueTab::Recents,
+    )
+    .clicked()
+    {
+        app.actions.push(Action::SetQueueTab(crate::model::QueueTab::Recents));
+        app.actions.push(Action::Open(Page::Queue));
+        app.actions.push(Action::LoadMoreRecents);
+    }
     ui.add_space(10.0);
     ui.painter().hline(
         ui.max_rect().x_range().shrink(4.0),

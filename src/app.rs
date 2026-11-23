@@ -483,6 +483,8 @@ pub struct App {
     pub custom_themes: theme::Catalog,
     pub(crate) background_photo: Option<crate::background_photo::Photo>,
     pub(crate) background_photo_busy: bool,
+    pub(crate) personal_theme_names: Vec<String>,
+    pub(crate) personal_theme_busy: bool,
 
     pub auth: AuthStatus,
     pub user: Option<User>,
@@ -1222,6 +1224,8 @@ impl App {
             custom_themes: theme::Catalog::default(),
             background_photo: None,
             background_photo_busy: true,
+            personal_theme_names: Vec::new(),
+            personal_theme_busy: false,
             storage_usage: crate::storage::Usage::default(),
             clearing_audio_cache: false,
             dirs,
@@ -1557,6 +1561,7 @@ impl App {
         if app.background_photo_busy {
             app.backend.send(Command::LoadBackgroundPhoto);
         }
+        app.backend.send(Command::PersonalTheme(crate::personal_theme::Operation::List));
         app
     }
 
@@ -2967,6 +2972,25 @@ impl App {
                             self.background_photo = photo.map(crate::background_photo::Photo::new);
                         }
                         Err(message) => self.toast_error(message),
+                    }
+                }
+                Event::PersonalTheme(result) => {
+                    self.personal_theme_busy = false;
+                    match result {
+                        Ok(outcome) => {
+                            if !outcome.names.is_empty() || outcome.message.is_some() {
+                                self.personal_theme_names = outcome.names;
+                            }
+                            if let Some((style, crate::background_photo::Change::Replace(photo))) = outcome.applied {
+                                style.apply(&mut self.settings);
+                                self.background_photo = photo.map(crate::background_photo::Photo::new);
+                                self.actions.push(Action::SettingsChanged);
+                            }
+                            if let Some(message) = outcome.message {
+                                self.toast(message);
+                            }
+                        }
+                        Err(error) => self.toast_error(error),
                     }
                 }
                 Event::LocalFiles { folder, uris } => {
@@ -4393,6 +4417,7 @@ impl App {
         }
         if matches!(self.page(), Page::Queue)
             || self.show_queue_panel
+            || (self.now_playing_panel_visible() && self.settings.right_panel_content == 1)
             || (self.settings.winamp_window && self.settings.playlist_open)
         {
             self.refresh_queue(true);
@@ -4671,7 +4696,10 @@ impl App {
                 self.refresh_devices();
             }
             let playlist_open = self.settings.winamp_window && self.settings.playlist_open;
-            if (self.show_queue_panel || matches!(self.page(), Page::Queue) || playlist_open)
+            if (self.show_queue_panel
+                || (self.now_playing_panel_visible() && self.settings.right_panel_content == 1)
+                || matches!(self.page(), Page::Queue)
+                || playlist_open)
                 && !self.queue.is_loading()
                 && self
                     .queue_fetched_at

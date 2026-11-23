@@ -32,6 +32,8 @@ jobs:
           $browser = Join-Path (Split-Path $binary) 'spoty-browser.exe'
           & $iscc "/DBinary=$binary" "/DBrowserBinary=$browser" "/DOutputDir=$PWD\dist" packaging\windows\spoty.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check theme portability and invalid imports
+        run: cargo test --locked --no-default-features --lib personal_theme::tests
       - name: Test installation and removal
         run: |
           $setup = Join-Path $PWD 'dist\Spoty-Setup-x64.exe'

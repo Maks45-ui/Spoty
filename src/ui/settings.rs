@@ -1913,6 +1913,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         ),
     ];
+    let floating = gettext(locale, "Floating mini player");
+    if needle.is_empty() || floating.to_lowercase().contains(&needle) {
+        any_visible = true;
+        section(ui, &palette, &floating, |ui| {
+            if widgets::switch(ui, &palette, &floating, &mut app.settings.compact_player_open).changed() {
+                changed = true;
+            }
+        });
+    }
     if section_matches(&needle, &mini_player, &mini_rows) {
         any_visible = true;
         section(ui, &palette, &mini_player, |ui| {

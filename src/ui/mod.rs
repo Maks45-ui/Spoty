@@ -5,6 +5,7 @@ use std::sync::Arc;
 pub mod artist;
 pub mod collection;
 mod customize;
+mod compact_player;
 pub(crate) mod devices;
 mod dialogs;
 pub(crate) mod friends;
@@ -49,8 +50,10 @@ pub(super) enum PanelSide {
 pub(super) fn panel_frame(app: &App, frame: Frame, side: PanelSide) -> Frame {
     let frame = if customize::background_visible(app) {
         let fill = match side {
-            PanelSide::Left | PanelSide::RightList => customize::list_fill(frame.fill),
-            PanelSide::Right | PanelSide::Bottom => frame.fill.gamma_multiply(0.55),
+            PanelSide::Left => customize::opacity(frame.fill, app.settings.library_opacity),
+            PanelSide::RightList => customize::opacity(frame.fill, app.settings.list_opacity),
+            PanelSide::Right => customize::opacity(frame.fill, app.settings.panel_opacity),
+            PanelSide::Bottom => customize::opacity(frame.fill, app.settings.player_opacity),
         };
         frame.fill(fill)
     } else {
@@ -104,6 +107,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         fastframe_titlebar::resize(ui);
         return;
     }
+    compact_player::show(app, ctx);
     #[cfg(feature = "milkdrop")]
     if app.immersive() {
         if lyrics::immersive(app, ui) {

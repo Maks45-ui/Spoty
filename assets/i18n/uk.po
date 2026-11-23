@@ -4767,3 +4767,45 @@ msgstr "Контури"
 
 msgid "Click a colour in the photo."
 msgstr "Натисни на потрібний колір на фото."
+
+msgid "Floating mini player"
+msgstr "Мініплеєр поверх вікон"
+
+msgid "Listening history"
+msgstr "Історія прослуховування"
+
+msgid "Search history"
+msgstr "Пошук в історії"
+
+msgid "Open album"
+msgstr "Відкрити альбом"
+
+msgid "Panel opacity"
+msgstr "Прозорість правої панелі"
+
+msgid "Library opacity"
+msgstr "Прозорість бібліотеки"
+
+msgid "Track list opacity"
+msgstr "Прозорість списків"
+
+msgid "Player opacity"
+msgstr "Прозорість плеєра"
+
+msgid "Theme preview"
+msgstr "Перегляд теми"
+
+msgid "Theme name"
+msgstr "Назва теми"
+
+msgid "Save theme"
+msgstr "Зберегти тему"
+
+msgid "Import theme"
+msgstr "Імпорт теми"
+
+msgid "Export theme"
+msgstr "Експорт теми"
+
+msgid "Play / pause"
+msgstr "Пауза / відтворення"

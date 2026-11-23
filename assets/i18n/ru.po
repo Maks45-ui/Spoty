@@ -4764,3 +4764,45 @@ msgstr "Контуры"
 
 msgid "Click a colour in the photo."
 msgstr "Нажми на нужный цвет на фото."
+
+msgid "Floating mini player"
+msgstr "Мини-плеер поверх окон"
+
+msgid "Listening history"
+msgstr "История прослушивания"
+
+msgid "Search history"
+msgstr "Поиск в истории"
+
+msgid "Open album"
+msgstr "Открыть альбом"
+
+msgid "Panel opacity"
+msgstr "Прозрачность правой панели"
+
+msgid "Library opacity"
+msgstr "Прозрачность библиотеки"
+
+msgid "Track list opacity"
+msgstr "Прозрачность списков"
+
+msgid "Player opacity"
+msgstr "Прозрачность плеера"
+
+msgid "Theme preview"
+msgstr "Предпросмотр темы"
+
+msgid "Theme name"
+msgstr "Название темы"
+
+msgid "Save theme"
+msgstr "Сохранить тему"
+
+msgid "Import theme"
+msgstr "Импорт темы"
+
+msgid "Export theme"
+msgstr "Экспорт темы"
+
+msgid "Play / pause"
+msgstr "Пауза / воспроизведение"

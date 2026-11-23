@@ -16,22 +16,35 @@ pub fn page(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     ui.add_space(8.0);
     // The queue refreshes on track changes, additions, and while visible.
-    let offer_save = !app.queue_playlist_uris().is_empty();
+    let offer_save = app.queue_tab == QueueTab::Queue && !app.queue_playlist_uris().is_empty();
     ui.horizontal(|ui| {
         theme::text(
             ui,
-            gettext(app.locale, "Queue"),
+            gettext(app.locale, if app.queue_tab == QueueTab::Recents { "Listening history" } else { "Queue" }),
             theme::bold(28.0),
             palette.text,
         );
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            if save_button(ui, &palette, offer_save, app.locale) {
+            if app.queue_tab == QueueTab::Queue && save_button(ui, &palette, offer_save, app.locale) {
                 app.actions.push(Action::SaveQueueAsPlaylist);
             }
         });
     });
+    if let Some(tab) = widgets::chips(
+        ui, &palette,
+        &[
+            (QueueTab::Queue, &gettext(app.locale, "Queue")),
+            (QueueTab::Recents, &gettext(app.locale, "Listening history")),
+        ],
+        app.queue_tab,
+    ) {
+        app.actions.push(Action::SetQueueTab(tab));
+    }
     ui.add_space(12.0);
-    super::customize::list_surface(app, ui, |app, ui| contents(app, ui, false));
+    super::customize::list_surface(app, ui, |app, ui| match app.queue_tab {
+        QueueTab::Queue => contents(app, ui, false),
+        QueueTab::Recents => recents_contents(app, ui),
+    });
 }
 
 pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
@@ -340,7 +353,7 @@ fn queue_drop(ui: &egui::Ui, rect: egui::Rect) -> Option<Arc<DragTrack>> {
 /// section's heading.
 const SECTION_GAP: f32 = 14.0;
 
-fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
+pub(super) fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
     let palette = app.palette;
     // Neither the Web API nor librespot can reorder or insert into a live
     // remote queue, so without local playback active every drop just
@@ -599,7 +612,7 @@ fn queue_is_empty(app: &App) -> bool {
     app.queue.get().is_none_or(|queue| queue.queue.is_empty())
 }
 
-fn recents_contents(app: &mut App, ui: &mut egui::Ui) {
+pub(super) fn recents_contents(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     // Share the rows to avoid borrow issues while drawing. The rows are both
     // histories as one: what was played here, which Spotify is never told
@@ -668,10 +681,20 @@ fn recents_contents(app: &mut App, ui: &mut egui::Ui) {
         ui.add_space(6.0);
     }
 
+    let filter_id = ui.id().with("listening-history-filter");
+    let mut filter = ui.data(|data| data.get_temp::<String>(filter_id)).unwrap_or_default();
+    ui.add(egui::TextEdit::singleline(&mut filter).hint_text(gettext(app.locale, "Search history")));
+    ui.data_mut(|data| data.insert_temp(filter_id, filter.clone()));
+    let needle = filter.trim().to_lowercase();
+    let visible: Vec<_> = items.iter().filter(|entry| {
+        needle.is_empty()
+            || entry.track.name.to_lowercase().contains(&needle)
+            || entry.track.artists.iter().any(|artist| artist.name.to_lowercase().contains(&needle))
+    }).collect();
     let row_height = theme::COMPACT_ROW_HEIGHT;
     // Build PlayableItems on the fly; virtual_rows needs stable index.
-    widgets::virtual_rows(ui, items.len(), row_height, |ui, index| {
-        let entry = &items[index];
+    widgets::virtual_rows(ui, visible.len(), row_height, |ui, index| {
+        let entry = visible[index];
         // Need owned PlayableItem for track_row; clone track.
         let item = PlayableItem::Track(entry.track.clone());
         let context = RowContext::Uris(Arc::from([entry.track.uri.clone()]));

@@ -46,6 +46,13 @@ pub(super) fn side_panel(app: &mut App, ui: &mut egui::Ui) {
             },
             |ui| {
                 if theme::icon_button(
+                    ui, Icon::Monitor, 18.0, palette.secondary, palette.text,
+                    &gettext(app.locale, "Floating mini player"),
+                ).clicked() {
+                    app.settings.compact_player_open = !app.settings.compact_player_open;
+                    app.actions.push(Action::SettingsChanged);
+                }
+                if theme::icon_button(
                     ui,
                     Icon::X,
                     18.0,
@@ -60,15 +67,41 @@ pub(super) fn side_panel(app: &mut App, ui: &mut egui::Ui) {
             },
         );
         ui.add_space(14.0);
+        let old_content = app.settings.right_panel_content;
+        ui.horizontal_wrapped(|ui| {
+            for (index, title) in ["Lyrics", "Queue", "Album", "Recent"].iter().enumerate() {
+                if ui.selectable_label(old_content == index as u8, gettext(app.locale, title)).clicked() {
+                    app.settings.right_panel_content = index as u8;
+                    app.actions.push(Action::SettingsChanged);
+                }
+            }
+        });
+        if app.settings.right_panel_content == 1
+            && (old_content != 1 || matches!(app.queue, crate::model::Loadable::NotLoaded))
+        {
+            app.actions.push(Action::RefreshQueue);
+        }
+        if app.settings.right_panel_content == 3 && !app.recents.loaded_once && !app.recents.loading {
+            app.actions.push(Action::LoadMoreRecents);
+        }
+        ui.add_space(10.0);
         egui::ScrollArea::vertical()
             .id_salt(PANEL_ID)
             .auto_shrink([false, false])
             .show(ui, |ui| {
+                if app.settings.right_panel_content == 3 {
+                    super::queue::recents_contents(app, ui);
+                    return;
+                }
                 if let Some(now) = app.now_playing() {
                     track(app, ui, &now);
-                    if !now.is_episode {
-                        ui.add_space(12.0);
-                        super::lyrics::now_playing_card(app, ui, &now);
+                    ui.add_space(12.0);
+                    match app.settings.right_panel_content {
+                        1 => super::queue::contents(app, ui, true),
+                        2 => album_details(app, ui, &now),
+                        3 => super::queue::recents_contents(app, ui),
+                        _ if !now.is_episode => super::lyrics::now_playing_card(app, ui, &now),
+                        _ => {}
                     }
                 } else {
                     Frame::new()
@@ -96,6 +129,18 @@ pub(super) fn side_panel(app: &mut App, ui: &mut egui::Ui) {
     if (width - app.settings.queue_width).abs() > 1.0 && super::panel_dragged(ui.ctx(), PANEL_ID) {
         app.settings.queue_width = width;
         app.actions.push(Action::SettingsChanged);
+    }
+}
+
+fn album_details(app: &mut App, ui: &mut egui::Ui, now: &NowPlaying) {
+    let palette = app.palette;
+    theme::text(ui, gettext(app.locale, "Album"), theme::bold(16.0), palette.text);
+    theme::text(ui, &now.album_name, theme::medium(15.0), palette.text);
+    theme::text(ui, &now.subtitle, theme::regular(13.0), palette.secondary);
+    if let Some(id) = &now.album_id
+        && theme::pill_button(ui, &palette, &gettext(app.locale, "Open album"), false).clicked()
+    {
+        app.actions.push(Action::Open(Page::Album(id.clone())));
     }
 }
 
