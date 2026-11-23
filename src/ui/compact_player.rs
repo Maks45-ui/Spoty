@@ -123,7 +123,7 @@ pub(super) fn card(app: &mut App, ui: &mut Ui) {
     let title = now
         .as_ref()
         .map(|now| now.title.clone())
-        .unwrap_or_else(|| gettext(app.locale, "Nothing playing"));
+        .unwrap_or_else(|| gettext(app.locale, "Nothing playing").into_owned());
     line(
         ui,
         Rect::from_min_size(pos2(text_left, origin.y + 51.0), vec2(text_width, 25.0)),
@@ -195,7 +195,9 @@ pub(super) fn card(app: &mut App, ui: &mut Ui) {
         vec2(bounds.width() - 36.0, 16.0),
     );
     let mut slider_ui = ui.new_child(UiBuilder::new().max_rect(slider_rect));
-    slider_ui.set_enabled(duration > 0);
+    if duration == 0 {
+        slider_ui.disable();
+    }
     let fraction = if duration > 0 {
         position as f32 / duration as f32
     } else {
