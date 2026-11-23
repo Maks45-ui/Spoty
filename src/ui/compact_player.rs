@@ -114,7 +114,7 @@ pub(super) fn card(app: &mut App, ui: &mut Ui) {
         app.backend.art(),
         "compact-player",
         now.as_ref()
-            .and_then(|now| now.art_small.as_deref().or(now.art_url.as_deref())),
+            .and_then(|now| now.art_url.as_deref().or(now.art_small.as_deref())),
         cover,
         12.0,
     );
