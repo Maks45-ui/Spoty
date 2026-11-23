@@ -76,6 +76,11 @@ pub(super) fn panel_frame(app: &App, frame: Frame, side: PanelSide) -> Frame {
 }
 
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
+    #[cfg(feature = "demo")]
+    if app.demo_compact_player {
+        compact_player::card(app, ui);
+        return;
+    }
     let ctx = ui.ctx().clone();
     let ctx = &ctx;
     keys::handle(app, ctx);

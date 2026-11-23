@@ -72,6 +72,12 @@ jobs:
             if (Test-Path $key) { throw "Uninstall left a browser registration behind: $key" }
           }
           "$( (Get-FileHash $setup).Hash.ToLowerInvariant() )  Spoty-Setup-x64.exe" | Set-Content -Encoding ascii dist\SHA256SUMS.txt
+      - name: Build offline visual check client
+        run: |
+          cargo build --locked --release --no-default-features --features demo --target x86_64-pc-windows-msvc --bin spoty
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $binary = Join-Path $PWD 'target\x86_64-pc-windows-msvc\release\spoty.exe'
+          Copy-Item -LiteralPath $binary -Destination 'dist\spoty-visual-check.exe'
       - uses: actions/upload-artifact@v6
         with:
           name: Spoty-Windows-x64
