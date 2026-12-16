@@ -708,6 +708,8 @@ pub enum Command {
         key: Option<String>,
     },
     SoloistDevice(Option<crate::api::models::Device>),
+    /// Discard a live but stale player connection after system sleep.
+    RestartSoloist,
     SoloistUpdate {
         generation: u64,
         update: crate::soloist::Update,
@@ -2285,6 +2287,10 @@ impl Worker {
                                 output_volume: self.soloist_output_volume.clone(),
                             }));
                     }
+                }
+                Command::RestartSoloist => {
+                    self.stop_soloist().await;
+                    let _ = self.commands.send(Command::Soloist { enabled: true, key: None });
                 }
                 Command::SoloistDevice(device) => {
                     if let Some(soloist) = &self.soloist {

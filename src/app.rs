@@ -14731,9 +14731,27 @@ impl App {
                     self.files.flush(SUSPEND_FLUSH_TIMEOUT);
                     ack.done();
                 }
-                Event::Resumed => {}
+                Event::Resumed => self.restore_soloist_after_sleep(),
             }
         }
+    }
+
+    /// A surviving process can still hold a dead Spotify or audio connection.
+    /// Recreate it and verify its device again, without starting music on wake.
+    fn restore_soloist_after_sleep(&mut self) {
+        if !self.settings.soloist_enabled
+            || self.soloist_onboarding != crate::settings::SoloistOnboarding::Complete
+        {
+            return;
+        }
+        log::info!("Restoring Soloist after system sleep");
+        self.on_soloist(crate::soloist::Update::Status(crate::soloist::Status::Starting));
+        self.soloist_resume = false;
+        self.soloist_retry_at = None;
+        self.soloist_retries = 0;
+        self.soloist_bound_at = None;
+        self.devices_fetched_at = None;
+        self.backend.send(Command::RestartSoloist);
     }
 
     /// Asks for the next pass that playback, pending plays and polling need.
@@ -23823,6 +23841,21 @@ mod tests {
         app.bind_soloist_device();
         assert_eq!(app.soloist_device_id.as_deref(), Some("own"));
         assert!(!app.soloist_waiting());
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn sleep_resume_revalidates_soloist_without_starting_music() {
+        let (_ctx, mut app) = listening_on_soloist("soloist-wake");
+        app.soloist_retries = SOLOIST_RETRIES.len();
+        app.restore_soloist_after_sleep();
+        assert!(matches!(app.soloist_status, crate::soloist::Status::Starting));
+        assert!(app.soloist_device_id.is_none());
+        assert!(app.selected_device.is_none());
+        assert!(!app.soloist_resume);
+        assert_eq!(app.soloist_retries, 0);
+        assert!(app.soloist_retry_at.is_none());
+        assert!(app.backend.take_remote_play_requests().is_empty());
         app.backend.shutdown();
     }
 

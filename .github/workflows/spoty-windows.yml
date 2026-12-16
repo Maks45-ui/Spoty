@@ -34,6 +34,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check theme portability and invalid imports
         run: cargo test --locked --no-default-features --lib personal_theme::tests
+      - name: Check Soloist recovery after sleep
+        run: cargo test --locked --no-default-features --lib sleep_resume_revalidates_soloist_without_starting_music
       - name: Test installation and removal
         run: |
           $setup = Join-Path $PWD 'dist\Spoty-Setup-x64.exe'

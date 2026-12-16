@@ -835,6 +835,11 @@ in the playlist removes nothing; the playlist reloads and shows the error.
 
 ## Optional Soloist player
 
+After a system resume, a listener who completed Soloist setup gets a fresh
+managed player process and a new device verification. A process surviving
+sleep is not proof that its streaming or audio connection survived. The
+resume event itself does not transfer or start playback.
+
 [Soloist setup](/soloist/) describes the optional Spotify-owned player.
 Spotifast downloads it directly from Spotify, stores its personal key in the
 system credential store, and starts one child with a loopback-only WebSocket.
