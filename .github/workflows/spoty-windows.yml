@@ -41,6 +41,8 @@ jobs:
         run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib personal_theme::tests
       - name: Check Soloist recovery after sleep
         run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib sleep_resume_revalidates_soloist_without_starting_music
+      - name: Check selected Soloist overrides stale librespot
+        run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib selected_soloist_ignores_stale_librespot_playback
       - name: Test installation and removal
         run: |
           $setup = Join-Path $PWD 'dist\Spoty-Setup-x64.exe'

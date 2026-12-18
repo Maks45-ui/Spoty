@@ -1991,6 +1991,14 @@ impl App {
 
     /// Where playback commands go: this computer's player or a remote device.
     pub fn target(&self) -> Target {
+        // A stale librespot track must never override the explicitly chosen
+        // Soloist device, including while that old track is still loading.
+        if self.settings.soloist_enabled
+            && let Some(id) = &self.soloist_device_id
+            && self.selected_device.as_ref() == Some(id)
+        {
+            return Target::Remote(Some(id.clone()));
+        }
         if self.local_ready && self.local.is_active() {
             return Target::Local;
         }
@@ -2400,7 +2408,8 @@ impl App {
 
     /// What a device is actually playing, here or elsewhere.
     fn now_playing_live(&self) -> Option<NowPlaying> {
-        if self.local.is_active() && self.local_transfer_sequence != Some(self.local.track_sequence)
+        if !self.targets_own_soloist()
+            && self.local.is_active() && self.local_transfer_sequence != Some(self.local.track_sequence)
         {
             let track = self.local.track.as_ref()?;
             let cached = track
@@ -3918,6 +3927,14 @@ impl App {
     }
 
     fn handle_local(&mut self, state: LocalState) {
+        if self.targets_own_soloist() {
+            // Keep session metadata available, but a background engine cannot
+            // clear Soloist's pending play, change its controls, autoplay, or
+            // report an unrelated audio-key/unavailable error to the listener.
+            self.local = state;
+            self.audio_key_banner = false;
+            return;
+        }
         if self
             .local_transfer_sequence
             .is_some_and(|sequence| sequence != state.track_sequence)
@@ -23856,6 +23873,28 @@ mod tests {
         assert_eq!(app.soloist_retries, 0);
         assert!(app.soloist_retry_at.is_none());
         assert!(app.backend.take_remote_play_requests().is_empty());
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn selected_soloist_ignores_stale_librespot_playback() {
+        let (_ctx, mut app) = listening_on_soloist("soloist-stale-local");
+        app.selected_device = Some("own".into());
+        app.local_ready = true;
+        app.local = local_playing(1);
+        assert_eq!(app.target(), Target::Remote(Some("own".into())));
+        app.audio_key_banner = true;
+        app.handle_local(local_refusal(2));
+        assert!(!app.audio_key_banner);
+        assert!(app.toasts.is_empty());
+        app.handle_local(LocalState {
+            error: Some("This item isn't available: spotify:track:test".into()),
+            ..local_playing(3)
+        });
+        assert!(app.toasts.is_empty());
+        assert!(app.unavailable_at.is_empty());
+        assert_eq!(app.target(), Target::Remote(Some("own".into())));
+        assert!(app.now_playing_live().is_none_or(|now| !now.local));
         app.backend.shutdown();
     }
 

@@ -835,6 +835,10 @@ in the playlist removes nothing; the playlist reloads and shows the error.
 
 ## Optional Soloist player
 
+An explicitly selected, verified Soloist device takes priority over any
+stale active librespot track. Background librespot playback events retain
+session state without changing Soloist's controls or reporting audio errors.
+
 After a system resume, a listener who completed Soloist setup gets a fresh
 managed player process and a new device verification. A process surviving
 sleep is not proof that its streaming or audio connection survived. The
