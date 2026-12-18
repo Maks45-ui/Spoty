@@ -43,6 +43,8 @@ jobs:
         run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib sleep_resume_revalidates_soloist_without_starting_music
       - name: Check selected Soloist overrides stale librespot
         run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib selected_soloist_ignores_stale_librespot_playback
+      - name: Check optional update prompt
+        run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib update_checks_offer_installation_without_starting_a_download
       - name: Test installation and removal
         run: |
           $setup = Join-Path $PWD 'dist\Spoty-Setup-x64.exe'
@@ -88,6 +90,14 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $binary = Join-Path $PWD 'target\x86_64-pc-windows-msvc\release\spoty.exe'
           Copy-Item -LiteralPath $binary -Destination 'dist\spoty-visual-check.exe'
+      - name: Sign update manifest
+        env:
+          SPOTY_UPDATE_SIGNING_KEY: ${{ secrets.SPOTY_UPDATE_SIGNING_KEY }}
+        run: |
+          python -m pip install cryptography
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python packaging/windows/sign-update.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v6
         with:
           name: Spoty-Windows-x64
@@ -109,6 +119,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/Spoty-Setup-x64.exe dist/SHA256SUMS.txt \
+          gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.txt dist/*.sig \
             --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "Spoty Windows x64 preview" \
             --notes "Windows 10/11 x64. Setup enables Spoty startup in the system tray and preserves the startup preference on updates. Unsigned preview based on Spotifast (MIT)."

@@ -268,8 +268,8 @@ out, or a reconnection that gives up stops it.
   panel is open and neither Spotify nor a local file has lyrics, it sends
   the track's artist, title, album, and length to
   [lrclib.net](https://lrclib.net). It also checks
-  api.github.com once a day for updates. You can turn off automatic checks in
-  Settings, or request one there at any time. On macOS, **Check for Updates**
+  api.github.com at launch for updates and, by default, once a day while
+  running. A manual check is available in Settings. On macOS, **Check for Updates**
   is also in the application menu. On a connection the system reports as
   metered (Windows), the daily check, automatic downloads, and the large cover
   the media controls show wait for one that is not; a check by hand still
@@ -287,8 +287,9 @@ out, or a reconnection that gives up stops it.
   policy is unchanged, so System resolves the current proxy again;
   an invalid replacement blocks requests instead of using the previous route.
   Automatic downloads are optional; installation always waits for your click.
-  Checks and downloads do not open the update popup. The green update pill opens
-  it on request; closing the popup does not cancel a download.
+  A newer release opens the update popup. Download and installation have
+  separate buttons; closing the popup does not install the update or cancel
+  an existing download. The green update pill can reopen it.
   No Spotify credential is sent. Missing or invalid publisher signatures are
   rejected; the updater does not fall back to trusting unsigned checksums.
 

@@ -3247,10 +3247,17 @@ impl App {
                                 self.toast(
                                     // Translators: {version} is a version number such as 1.4.0.
                                     gettext(self.locale, "Spotifast {version} is available")
+                                        .replace("Spotifast", "Spoty")
                                         .replace("{version}", &notice.version.to_string()),
                                 );
                             }
                             self.update = Some(notice);
+                            // Announce a newer release at launch; downloading
+                            // and installing still require the user's actions.
+                            self.show_update = true;
+                            if self.update_support.is_none() {
+                                self.backend.send(Command::InspectUpdate);
+                            }
                             if self.settings.download_updates_automatically
                                 && matches!(
                                     self.update_download,
@@ -4634,7 +4641,7 @@ impl App {
 
         // Not on a metered connection or without internet: the check waits
         // for a connection that will do, and checking by hand still works.
-        if self.settings.check_for_updates
+        if (self.last_update_check.is_none() || self.settings.check_for_updates)
             && !self.offline
             && !self.downloads_wait()
             && self
@@ -29291,7 +29298,7 @@ mod tests {
     }
 
     #[test]
-    fn update_checks_leave_the_popup_closed_until_requested() {
+    fn update_checks_offer_installation_without_starting_a_download() {
         for manual in [false, true] {
             let mut app = headless_app();
             app.handle_backend_events(vec![Event::UpdateChecked {
@@ -29304,7 +29311,8 @@ mod tests {
             let ctx = egui::Context::default();
             app.apply_actions(&ctx);
             assert!(app.update.is_some());
-            assert!(!app.show_update);
+            assert!(app.show_update);
+            assert!(matches!(app.update_download, crate::updates::DownloadState::Idle));
             app.apply(Action::ShowUpdate, &ctx);
             assert!(app.show_update);
         }
@@ -29376,7 +29384,7 @@ mod tests {
         );
         assert_eq!(
             app.toasts.last().map(|toast| toast.message.as_str()),
-            Some("Spotifast 1.2.3 is available")
+            Some("Spoty 1.2.3 is available")
         );
     }
 

@@ -11,7 +11,7 @@
 [Setup]
 AppId={{DE4F4173-7AC1-4516-A460-F65189FBE53A}
 AppName=Spoty
-AppVersion=0.3.3
+AppVersion=0.3.4
 AppPublisher=Maks45-ui
 AppSupportURL=https://github.com/Maks45-ui/Spoty/issues
 DefaultDirName={localappdata}\Programs\Spoty
@@ -33,6 +33,7 @@ UninstallDisplayIcon={app}\spoty.exe
 [Files]
 Source: "{#Binary}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BrowserBinary}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "spoty-installer.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "spoty-browser-host.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\browser\*.json"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
 Source: "..\browser\open.html"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
