@@ -23882,6 +23882,11 @@ mod tests {
         app.selected_device = Some("own".into());
         app.local_ready = true;
         app.local = local_playing(1);
+        app.local.track = Some(crate::player::LocalTrack {
+            uri: "spotify:track:stale".into(),
+            ..Default::default()
+        });
+        assert!(app.local.is_active());
         assert_eq!(app.target(), Target::Remote(Some("own".into())));
         app.audio_key_banner = true;
         app.handle_local(local_refusal(2));
