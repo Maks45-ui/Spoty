@@ -265,9 +265,12 @@ out, or a reconnection that gives up stops it.
   while the saved rows remain visible. Manual refresh starts immediately.
   Like and Unlike are kept over lagging reads until Spotify confirms them.
 - Spotifast has no telemetry, analytics, or hosted service. When the lyrics
-  panel is open and neither Spotify nor a local file has lyrics, it sends
+  panel is open and a local file has no lyrics, it sends
   the track's artist, title, album, and length to
-  [lrclib.net](https://lrclib.net). It also checks
+    [lrclib.net](https://lrclib.net). LRCLIB must match the full normalized title,
+    normalized artist and a finite duration within three seconds. Spotify is
+    the fallback when LRCLIB has no strict match or cannot be reached. Old
+    loosely matched LRCLIB caches are ignored. It also checks
   api.github.com at launch for updates and, by default, once a day while
   running. A manual check is available in Settings. On macOS, **Check for Updates**
   is also in the application menu. On a connection the system reports as

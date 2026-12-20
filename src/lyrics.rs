@@ -1,8 +1,8 @@
 //! Lyrics for the playing track, from Spotify, a local file or LRCLIB.
 //!
 //! [LRCLIB](https://lrclib.net) provides plain and LRC-synced lyrics without an
-//! account or key. Spotifast tries Spotify's transcription first when the
-//! playback session is signed in, then LRCLIB.
+//! account or key. A strictly matched LRCLIB record precedes Spotify's
+//! transcription, which can itself contain a wrong transcription.
 //!
 //! Matching starts with an exact lookup, then ranks search results. Track
 //! length is the strongest signal for distinguishing versions with the same
@@ -24,7 +24,7 @@ const CACHE_LIFETIME: Duration = Duration::from_secs(30 * 24 * 60 * 60);
 const NONE_LIFETIME: Duration = Duration::from_secs(7 * 24 * 60 * 60);
 /// A candidate this far from the playing track's length is another
 /// recording, however well the names match.
-const MAX_DRIFT_SECS: f64 = 30.0;
+const MAX_DRIFT_SECS: f64 = 3.0;
 /// LRCLIB answers about one request a second and says how long to wait.
 /// A search right after a missed exact lookup often lands in that second.
 const RATE_LIMIT_RETRIES: u32 = 3;
@@ -157,7 +157,8 @@ async fn fetch_from(
     cache_dir: &Path,
     query: &Query,
 ) -> Result<Option<Lyrics>> {
-    let cache_path = cache_dir.join(format!("{}.json", cache_key(query)));
+    // Older answers were accepted even for another artist or recording.
+    let cache_path = cache_dir.join(format!("strict-v2-{}.json", cache_key(query)));
     if let Some(cached) = read_cache(&cache_path) {
         return Ok(cached);
     }
@@ -192,7 +193,9 @@ async fn lookup(http: &reqwest::Client, api: &str, query: &Query) -> Result<Opti
     }
     let exact_error = match get_from::<Record>(http, api, "/get", &exact).await {
         Ok(Some(record)) => {
-            if let Some(lyrics) = record.lyrics() {
+            if score(&record, query).is_some()
+                && let Some(lyrics) = record.lyrics()
+            {
                 return Ok(Some(lyrics));
             }
             None
@@ -379,16 +382,21 @@ impl Record {
 
 /// How well a search result fits what is playing; `None` rules it out.
 fn score(record: &Record, query: &Query) -> Option<i64> {
-    if !loose_match(&record.track_name, &clean_title(&query.title)) {
+    if normalize(&record.track_name).is_empty()
+        || normalize(&record.track_name) != normalize(&query.title)
+        || normalize(&clean_artist(&record.artist_name)).is_empty()
+        || normalize(&clean_artist(&record.artist_name)) != normalize(&clean_artist(&query.artist))
+    {
         return None;
     }
     let mut score = 0;
     if loose_match(&record.artist_name, &clean_artist(&query.artist)) {
         score += 1000;
     }
-    if query.duration_ms > 0
-        && let Some(duration) = record.duration.filter(|duration| *duration > 0.0)
-    {
+    if query.duration_ms > 0 {
+        let duration = record
+            .duration
+            .filter(|duration| duration.is_finite() && *duration > 0.0)?;
         let drift = (duration - f64::from(query.duration_ms) / 1000.0).abs();
         if drift > MAX_DRIFT_SECS {
             return None;
@@ -840,7 +848,9 @@ mod tests {
 
     #[tokio::test]
     async fn a_short_503_is_retried_before_search() {
-        let found = answer(r#"{"plainLyrics":"A test line"}"#);
+        let found = answer(
+            r#"{"trackName":"Song","artistName":"Artist","duration":120,"plainLyrics":"A test line"}"#,
+        );
         let (api, server) = lrclib(vec![UNAVAILABLE.to_owned(), found]).await;
         let http = reqwest::Client::builder().no_proxy().build().unwrap();
         assert!(
@@ -850,6 +860,18 @@ mod tests {
                 .is_some()
         );
         assert_eq!(server.await.unwrap(), ["/get", "/get"]);
+    }
+
+    #[tokio::test]
+    async fn an_incorrect_exact_answer_is_rejected_before_search() {
+        let (api, server) = lrclib(vec![
+            answer(r#"{"trackName":"Song","artistName":"Wrong Artist","duration":120,"plainLyrics":"Wrong fixture"}"#),
+            answer(r#"[{"trackName":"Song","artistName":"Artist","duration":120,"plainLyrics":"Correct fixture"}]"#),
+        ]).await;
+        let http = reqwest::Client::builder().no_proxy().build().unwrap();
+        let found = lookup(&http, &api, &outage_query()).await.unwrap().unwrap();
+        assert_eq!(found.lines[0].text, "Correct fixture");
+        assert_eq!(server.await.unwrap(), ["/get", "/search"]);
     }
 
     #[tokio::test]
@@ -871,7 +893,7 @@ mod tests {
         );
         assert!(
             !root
-                .join(format!("{}.json", cache_key(&outage_query())))
+                .join(format!("strict-v2-{}.json", cache_key(&outage_query())))
                 .exists()
         );
         assert_eq!(server.await.unwrap(), ["/get", "/get", "/search"]);
@@ -882,7 +904,7 @@ mod tests {
         let http = reqwest::Client::builder().no_proxy().build().unwrap();
         let root =
             std::env::temp_dir().join(format!("spotifast-lyrics-stale-{}", std::process::id()));
-        let path = root.join(format!("{}.json", cache_key(&outage_query())));
+        let path = root.join(format!("strict-v2-{}.json", cache_key(&outage_query())));
         for found in [from_text("[00:01.00] A test line"), None] {
             write_cache(&path, &found);
             let stale = std::time::SystemTime::now() - CACHE_LIFETIME - Duration::from_secs(60);
@@ -1043,6 +1065,25 @@ mod tests {
         .unwrap();
         assert_eq!(picked.duration, Some(202.0));
         assert!(pick(vec![record("Song", "Artist", 400.0, true)], &query).is_none());
+    }
+
+    #[test]
+    fn lyrics_require_the_same_artist_recording_and_known_length() {
+        let query = outage_query();
+        for candidate in [
+            record("Song", "Other Artist", 120.0, true),
+            record("Song", "Artist Cover Band", 120.0, true),
+            record("Song (Live)", "Artist", 120.0, true),
+            record("Song", "Artist", 124.0, true),
+            record("Song", "Artist", f64::NAN, true),
+            Record {
+                duration: None,
+                ..record("Song", "Artist", 120.0, true)
+            },
+        ] {
+            assert!(score(&candidate, &query).is_none());
+        }
+        assert!(score(&record("SONG", "ARTIST", 121.0, false), &query).is_some());
     }
 
     #[test]

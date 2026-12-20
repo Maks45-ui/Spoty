@@ -4879,9 +4879,9 @@ impl Worker {
         let cache_dir = self.dirs.lyrics_cache_dir();
         let engine = self.engine.clone();
         tokio::spawn(async move {
-            // A local file's own words go first, then Spotify's: they
-            // follow the recording exactly. Everything else, a signed-out
-            // session included, falls back to LRCLIB.
+            // Local tags belong to the file. Prefer a strictly matched
+            // LRCLIB recording next; Spotify's transcription can be wrong
+            // even for the exact track ID, so it is the fallback.
             let own = match request.local_file {
                 Some(file) => tokio::task::spawn_blocking(move || crate::local_tags::lyrics(&file))
                     .await
@@ -4889,17 +4889,21 @@ impl Worker {
                     .flatten(),
                 None => None,
             };
-            let exact = match own {
-                Some(found) => Some(found),
-                None => spotify_lyrics(engine, &request.uri, &cache_dir).await,
-            };
-            let result = match exact {
+            let result = match own {
                 Some(found) => Ok(Some(found)),
                 None => match http {
-                    Ok(http) => crate::lyrics::fetch(&http, &cache_dir, &request.query)
-                        .await
-                        .map_err(|error| format!("{error:#}")),
-                    Err(error) => Err(error),
+                    Ok(http) => match crate::lyrics::fetch(&http, &cache_dir, &request.query).await {
+                        Ok(Some(found)) => Ok(Some(found)),
+                        Ok(None) => Ok(spotify_lyrics(engine, &request.uri, &cache_dir).await),
+                        Err(error) => match spotify_lyrics(engine, &request.uri, &cache_dir).await {
+                            Some(found) => Ok(Some(found)),
+                            None => Err(format!("{error:#}")),
+                        },
+                    },
+                    Err(error) => match spotify_lyrics(engine, &request.uri, &cache_dir).await {
+                        Some(found) => Ok(Some(found)),
+                        None => Err(error),
+                    },
                 },
             };
             let _ = events.send(Event::Lyrics {
