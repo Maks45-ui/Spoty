@@ -351,13 +351,8 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let tint = page_tint(app);
     let background_visible = customize::background_visible(app);
-    let fill = if background_visible {
-        Color32::TRANSPARENT
-    } else {
-        Color32::TRANSPARENT
-    };
     egui::CentralPanel::default()
-        .frame(Frame::new().fill(fill))
+        .frame(Frame::new().fill(Color32::TRANSPARENT))
         .show(ui, |ui| {
             let rect = ui.max_rect();
             let page = app.page().clone();
@@ -612,7 +607,10 @@ fn header_wash(
 ) -> Option<(Color32, Color32)> {
     if let Some(art) = art {
         let strength = if overview { 0.45 } else { 0.85 };
-        return Some((blend(palette.window, art, strength), palette.window));
+        // The scene can be tinted independently of the palette window.
+        // Reveal that scene at the lower edge instead of painting an opaque
+        // rectangle that ends across the collection's controls.
+        return Some((blend(palette.window, art, strength), Color32::TRANSPARENT));
     }
     (palette.tint.a() > 0).then_some((palette.tint, Color32::TRANSPARENT))
 }
@@ -883,6 +881,17 @@ mod tests {
     fn the_header_fades_from_the_art_or_the_palettes_wash() {
         let mut palette = theme::Palette::dark();
         assert_eq!(header_wash(&palette, false, None), None);
+
+        for palette in [theme::Palette::dark(), theme::Palette::light()] {
+            for overview in [false, true] {
+                let (_, bottom) = header_wash(&palette, overview, Some(palette.accent)).unwrap();
+                let scene = palette.window.lerp_to_gamma(palette.accent, 0.2);
+                assert_eq!(
+                    scene.blend(bottom), scene,
+                    "the gradient must join the live scene without a seam"
+                );
+            }
+        }
 
         let art = Color32::from_rgb(0x50, 0x38, 0xc8);
         let (page, _) = header_wash(&palette, false, Some(art)).unwrap();
