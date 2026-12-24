@@ -541,9 +541,12 @@ mod tests {
     #[test]
     fn direct_starts_preserve_unsupported_context_requests() {
         use crate::api::client::PlayRequest;
-        let request = |play| ApiRequest::Remote {
-            play: Some(play),
-            ..remote(RemoteAction::Play)
+        let request = |play| {
+            let mut request = remote(RemoteAction::Play);
+            if let ApiRequest::Remote { play: held, .. } = &mut request {
+                *held = Some(play);
+            }
+            request
         };
         assert_eq!(
             commands(&request(PlayRequest::tracks(vec![
