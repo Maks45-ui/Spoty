@@ -37,6 +37,13 @@ jobs:
           $browser = Join-Path (Split-Path $binary) 'spoty-browser.exe'
           & $iscc "/DBinary=$binary" "/DBrowserBinary=$browser" "/DOutputDir=$PWD\dist" packaging\windows\spoty.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build offline visual check client
+        if: inputs.visual_check == true
+        run: |
+          cargo build --locked --release --no-default-features --features demo --target x86_64-pc-windows-msvc --bin spoty
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $binary = Join-Path $PWD 'target\x86_64-pc-windows-msvc\release\spoty.exe'
+          Copy-Item -LiteralPath $binary -Destination 'dist\spoty-visual-check.exe'
       - name: Check header joins the glass background
         run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib the_header_fades_from_the_art_or_the_palettes_wash
       - name: Check home content and navigation models
@@ -93,13 +100,6 @@ jobs:
             if (Test-Path $key) { throw "Uninstall left a browser registration behind: $key" }
           }
           "$( (Get-FileHash $setup).Hash.ToLowerInvariant() )  Spoty-Setup-x64.exe" | Set-Content -Encoding ascii dist\SHA256SUMS.txt
-      - name: Build offline visual check client
-        if: inputs.visual_check == true
-        run: |
-          cargo build --locked --release --no-default-features --features demo --target x86_64-pc-windows-msvc --bin spoty
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $binary = Join-Path $PWD 'target\x86_64-pc-windows-msvc\release\spoty.exe'
-          Copy-Item -LiteralPath $binary -Destination 'dist\spoty-visual-check.exe'
       - name: Sign update manifest
         env:
           SPOTY_UPDATE_SIGNING_KEY: ${{ secrets.SPOTY_UPDATE_SIGNING_KEY }}

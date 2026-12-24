@@ -1584,7 +1584,11 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     url: "https://spotifast.rocks/download/".into(),
                 });
             }
-            "rustify-layout" => app.show_now_playing_panel = false,
+            "rustify-layout" => {
+                if app.now_playing_panel_visible() {
+                    app.actions.push(Action::ToggleNowPlayingPanel);
+                }
+            },
             "header-boundary" => app.restore_scroll = Some((app.page().encode(), 220.0)),
             "glass-photo" => {
                 let mut pixels=Vec::with_capacity(256*256*3);
