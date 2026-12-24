@@ -42,8 +42,8 @@ impl Palette {
     pub fn dark() -> Self {
         Self {
             dark: true,
-            window: Color32::from_rgb(0x0f, 0x11, 0x14),
-            panel: Color32::from_rgb(0x15, 0x18, 0x1c),
+            window: Color32::from_rgb(0x0d, 0x12, 0x1d),
+            panel: Color32::from_rgb(0x1c, 0x25, 0x35),
             surface: Color32::from_rgb(0x1d, 0x21, 0x27),
             surface_hover: Color32::from_rgb(0x26, 0x2b, 0x33),
             surface_active: Color32::from_rgb(0x2f, 0x35, 0x3f),
@@ -51,9 +51,9 @@ impl Palette {
             text: Color32::from_rgb(0xf2, 0xf4, 0xf6),
             secondary: Color32::from_rgb(0xa9, 0xb1, 0xbc),
             dim: Color32::from_rgb(0x6e, 0x77, 0x84),
-            accent: Color32::from_rgb(0x1e, 0xd7, 0x60),
-            accent_hover: Color32::from_rgb(0x3c, 0xe8, 0x7a),
-            on_accent: Color32::from_rgb(0x0a, 0x14, 0x0e),
+            accent: Color32::from_rgb(0x9c, 0xc9, 0xff),
+            accent_hover: Color32::from_rgb(0xc0, 0xde, 0xff),
+            on_accent: Color32::from_rgb(0x11, 0x23, 0x3c),
             danger: Color32::from_rgb(0xf5, 0x71, 0x7f),
             warning: Color32::from_rgb(0xf2, 0xb8, 0x5c),
             overlay: Color32::from_rgb(0x22, 0x27, 0x2e),
@@ -65,7 +65,7 @@ impl Palette {
     pub fn light() -> Self {
         Self {
             dark: false,
-            window: Color32::from_rgb(0xf8, 0xf9, 0xfb),
+            window: Color32::from_rgb(0xed, 0xf1, 0xf8),
             panel: Color32::from_rgb(0xff, 0xff, 0xff),
             surface: Color32::from_rgb(0xee, 0xf0, 0xf3),
             surface_hover: Color32::from_rgb(0xe3, 0xe6, 0xeb),
@@ -74,8 +74,8 @@ impl Palette {
             text: Color32::from_rgb(0x14, 0x17, 0x1a),
             secondary: Color32::from_rgb(0x53, 0x5b, 0x66),
             dim: Color32::from_rgb(0x8b, 0x93, 0x9e),
-            accent: Color32::from_rgb(0x15, 0xa6, 0x4a),
-            accent_hover: Color32::from_rgb(0x12, 0x8f, 0x40),
+            accent: Color32::from_rgb(0x25, 0x60, 0xb5),
+            accent_hover: Color32::from_rgb(0x1b, 0x4c, 0x94),
             on_accent: Color32::WHITE,
             danger: Color32::from_rgb(0xd6, 0x3b, 0x4c),
             warning: Color32::from_rgb(0xb8, 0x7a, 0x14),
@@ -233,8 +233,8 @@ fn status_detail(status: Option<fastframe_theme::Status>, locale: Locale) -> Cow
     }
 }
 
-pub const RADIUS: u8 = 8;
-pub const RADIUS_SMALL: u8 = 4;
+pub const RADIUS: u8 = 14;
+pub const RADIUS_SMALL: u8 = 6;
 pub const ROW_HEIGHT: f32 = 56.0;
 pub const COMPACT_ROW_HEIGHT: f32 = 48.0;
 /// The compact track list: one line, no cover.
@@ -596,11 +596,11 @@ pub fn icon_button(
         } else {
             color
         };
-        let scale = if response.is_pointer_button_down_on() {
-            0.92
-        } else {
-            1.0
-        };
+        let press = crate::ui::glass::spring(ui, response.id.with("press"), if response.is_pointer_button_down_on() { 1.0 } else { 0.0 });
+        let scale = 1.0 - press * 0.08;
+        if response.hovered() || response.has_focus() {
+            ui.painter().rect_filled(rect, edge * 0.5, hover.gamma_multiply(0.12));
+        }
         paint_icon(ui, icon, rect, size * scale, tint);
     }
     focus_ring(ui, &response);
@@ -671,10 +671,13 @@ pub fn circle_button(
     });
     if ui.is_rect_visible(rect) {
         let hovered = response.hovered();
-        let grow = if hovered { 1.05 } else { 1.0 };
+        let hover = ui.ctx().animate_bool_with_time(response.id.with("hover"), hovered, crate::motion::seconds(ui.ctx(), 0.18));
+        let press = crate::ui::glass::spring(ui, response.id.with("press"), if response.is_pointer_button_down_on() { 1.0 } else { 0.0 });
+        let grow = 1.0 + hover * 0.04 - press * 0.08;
         let radius = diameter / 2.0 * grow;
         let fill = if hovered { fill_hover } else { fill };
         ui.painter().circle_filled(rect.center(), radius, fill);
+        ui.painter().circle_stroke(rect.center(), radius - 0.5, Stroke::new(1.0, Color32::from_white_alpha(65)));
         let icon_size = diameter * 0.46;
         let offset = play_glyph_offset(icon, icon_size);
         let icon_rect =

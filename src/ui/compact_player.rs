@@ -48,7 +48,7 @@ pub(super) fn card(app: &mut App, ui: &mut Ui) {
     let palette = app.palette;
     let bounds = ui.max_rect().shrink(4.0);
     let origin = bounds.min;
-    ui.painter().rect_filled(bounds, 18.0, palette.panel);
+    super::glass::surface(ui, bounds, &palette, 22.0);
     ui.painter().rect_stroke(
         bounds,
         18.0,

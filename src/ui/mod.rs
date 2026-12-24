@@ -5,6 +5,7 @@ use std::sync::Arc;
 pub mod artist;
 pub mod collection;
 mod customize;
+pub(crate) mod glass;
 mod compact_player;
 pub(crate) mod devices;
 mod dialogs;
@@ -57,7 +58,7 @@ pub(super) fn panel_frame(app: &App, frame: Frame, side: PanelSide) -> Frame {
         };
         frame.fill(fill)
     } else {
-        frame
+        frame.fill(Color32::TRANSPARENT)
     };
     if !app.settings.separate_panels {
         return frame;
@@ -71,7 +72,7 @@ pub(super) fn panel_frame(app: &App, frame: Frame, side: PanelSide) -> Frame {
     let palette = app.palette;
     frame
         .outer_margin(gap)
-        .corner_radius(9)
+        .corner_radius(22)
         .stroke(Stroke::new(1.0, blend(palette.outline, palette.secondary, 0.28)))
 }
 
@@ -136,13 +137,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         );
     }
+    glass::begin(app, ui);
     customize::paint_background(app, ui);
     player_bar::show(app, ui);
     if app.lyrics_fullscreen.is_some() {
         lyrics::fullscreen(app, ui);
     } else {
-        if app.settings.sidebar_visible {
-            sidebar::show(app, ui);
+        let open = glass::spring(ui, Id::new("sidebar-reveal"), if app.settings.sidebar_visible { 1.0 } else { 0.0 }).clamp(0.0,1.0);
+        if open > 0.01 {
+            sidebar::show_animated(app, ui, open);
         }
         if app.show_queue_panel {
             queue::side_panel(app, ui);
@@ -361,7 +364,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
     let fill = if background_visible {
         Color32::TRANSPARENT
     } else {
-        palette.window
+        Color32::TRANSPARENT
     };
     egui::CentralPanel::default()
         .frame(Frame::new().fill(fill))

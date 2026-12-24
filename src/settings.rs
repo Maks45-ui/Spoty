@@ -295,6 +295,8 @@ pub struct Settings {
     pub use_personal_palette: bool,
     pub background_opacity: f32,
     pub background_blur: u8,
+    /// Avoid refraction meshes and pointer highlights on low-power devices.
+    pub reduced_glass_effects: bool,
     pub panel_opacity: f32,
     pub library_opacity: f32,
     pub list_opacity: f32,
@@ -518,6 +520,7 @@ impl Default for Settings {
             use_personal_palette: false,
             background_opacity: 0.24,
             background_blur: 0,
+            reduced_glass_effects: false,
             panel_opacity: 0.55,
             library_opacity: 0.94,
             list_opacity: 0.94,

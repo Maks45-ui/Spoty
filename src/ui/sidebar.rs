@@ -540,6 +540,10 @@ fn permute<T>(entries: &mut [T], order: &[usize]) {
 }
 
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
+    show_animated(app, ui, 1.0);
+}
+
+pub(super) fn show_animated(app: &mut App, ui: &mut egui::Ui, open: f32) {
     let palette = app.palette;
     let expanded_art = has_expanded_art(app);
     let floating_art = app.settings.sidebar_grid && expanded_art;
@@ -564,7 +568,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         app.settings.sidebar_width,
         ui.available_width() - super::topbar::least_width(ui.ctx()) - beside,
     );
-    let panel = egui::Panel::left("sidebar")
+    let mut panel = egui::Panel::left("sidebar")
         .resizable(true)
         .default_size(app.settings.sidebar_width)
         .size_range(fit.range.clone())
@@ -579,7 +583,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             }),
             super::PanelSide::Left,
         ));
+    if open < 0.999 {
+        panel = panel.resizable(false).exact_size(app.settings.sidebar_width.clamp(*fit.range.start(), *fit.range.end()) * open);
+    }
     let response = panel.show(ui, |ui| {
+        super::glass::panel(app, ui, app.settings.library_opacity);
         let art_rect = expanded_art.then(|| expanded_art_rect(ui));
         if let Some(rect) = art_rect.filter(|_| !floating_art) {
             reserve_expanded_art(ui, rect);
@@ -593,7 +601,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
     });
     let width = response.response.rect.width();
-    if (width - app.settings.sidebar_width).abs() > 1.0
+    if open >= 0.999 && (width - app.settings.sidebar_width).abs() > 1.0
         && super::panel_width_chosen(ui.ctx(), "sidebar", &fit)
     {
         app.settings.sidebar_width = width;
@@ -1016,6 +1024,11 @@ fn nav_row(
 ) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
     if ui.is_rect_visible(rect) {
+        let hover = ui.ctx().animate_bool_with_time(response.id.with("glass-hover"), active || response.hovered(), crate::motion::seconds(ui.ctx(), 0.18));
+        if hover > 0.001 {
+            super::glass::surface(ui, rect.shrink(1.0), palette, 19.0);
+            ui.painter().rect_filled(rect.shrink(3.0), 17.0, palette.accent.gamma_multiply(0.08 * hover));
+        }
         let color = if active || response.hovered() {
             palette.text
         } else {
@@ -1080,6 +1093,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
         app.actions.push(Action::SetQueueTab(crate::model::QueueTab::Recents));
         app.actions.push(Action::Open(Page::Queue));
         app.actions.push(Action::LoadMoreRecents);
+    }
+    if nav_row(ui, &palette, Icon::Heart, &gettext(locale, "Liked Songs"), page == Page::LikedSongs).clicked() {
+        app.actions.push(Action::Open(Page::LikedSongs));
     }
     ui.add_space(10.0);
     ui.painter().hline(

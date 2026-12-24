@@ -16,7 +16,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-2025
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
         with:
@@ -37,6 +37,8 @@ jobs:
           $browser = Join-Path (Split-Path $binary) 'spoty-browser.exe'
           & $iscc "/DBinary=$binary" "/DBrowserBinary=$browser" "/DOutputDir=$PWD\dist" packaging\windows\spoty.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check optical geometry
+        run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib ui::glass::tests
       - name: Check theme portability and invalid imports
         run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib personal_theme::tests
       - name: Check Soloist recovery after sleep

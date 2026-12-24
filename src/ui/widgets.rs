@@ -2919,6 +2919,7 @@ pub fn card(
     let mut play = false;
     if ui.is_rect_visible(rect) {
         let hovered = ui.rect_contains_pointer(rect);
+        super::glass::surface(ui, rect.shrink(2.0), &palette, 18.0);
         if hovered {
             ui.painter().rect_filled(
                 rect,

@@ -70,6 +70,9 @@ pub(super) fn editor(app: &mut App, ui: &mut egui::Ui) {
     let picker = ui.id().with("background-eyedropper");
     let mut picking: Option<usize> = ui.data(|data| data.get_temp(picker));
     let mut changed = false;
+    if ui.checkbox(&mut app.settings.reduced_glass_effects, "Экономные эффекты стекла").changed() {
+        app.actions.push(Action::SettingsChanged);
+    }
     saved_themes(app, ui);
     ui.add_enabled_ui(!app.background_photo_busy, |ui| {
         ui.horizontal_wrapped(|ui| {

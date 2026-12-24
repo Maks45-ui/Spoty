@@ -58,6 +58,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             super::PanelSide::Bottom,
         ))
         .show(ui, |ui| {
+            super::glass::panel(app, ui, app.settings.player_opacity);
             let rect = ui.max_rect();
             let now = app.now_playing();
             // The whole bar, margins included, behind everything else.

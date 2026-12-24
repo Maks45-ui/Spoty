@@ -69,6 +69,7 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
             super::PanelSide::RightList,
         ));
     let response = panel.show(ui, |ui| {
+        super::glass::panel(app, ui, app.settings.list_opacity);
         let window_controls = super::window_controls_reservation(
             ui.ctx(),
             app.show_queue_panel,

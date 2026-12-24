@@ -41,6 +41,7 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
             super::PanelSide::Right,
         ));
     let response = panel.show(ui, |ui| {
+        super::glass::panel(app, ui, app.settings.panel_opacity);
         // The panel sits where the Queue would, under the same controls.
         let window_controls =
             super::window_controls_reservation(ui.ctx(), true, false, ui.available_width());
