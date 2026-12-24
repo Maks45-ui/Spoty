@@ -27,8 +27,8 @@ const DEVICE_BADGE_PADDING: f32 = 28.0;
 const UPDATE_BADGE_PADDING: f32 = 32.0;
 /// The width the search field aims for, the most it ever takes, and the
 /// least it shrinks to before the badges give up their labels instead.
-const SEARCH_IDEAL: f32 = 200.0;
-const SEARCH_MAX: f32 = 440.0;
+const SEARCH_IDEAL: f32 = 440.0;
+const SEARCH_MAX: f32 = 500.0;
 const SEARCH_FLOOR: f32 = 130.0;
 // After the badges collapse, a right panel can leave less than 130 points.
 // Keep the original 80-point minimum inside the page's own toolbar.

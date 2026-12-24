@@ -42,21 +42,21 @@ impl Palette {
     pub fn dark() -> Self {
         Self {
             dark: true,
-            window: Color32::from_rgb(0x0d, 0x12, 0x1d),
-            panel: Color32::from_rgb(0x1c, 0x25, 0x35),
-            surface: Color32::from_rgb(0x1d, 0x21, 0x27),
-            surface_hover: Color32::from_rgb(0x26, 0x2b, 0x33),
-            surface_active: Color32::from_rgb(0x2f, 0x35, 0x3f),
-            outline: Color32::from_rgb(0x2a, 0x30, 0x38),
-            text: Color32::from_rgb(0xf2, 0xf4, 0xf6),
-            secondary: Color32::from_rgb(0xa9, 0xb1, 0xbc),
-            dim: Color32::from_rgb(0x6e, 0x77, 0x84),
-            accent: Color32::from_rgb(0x9c, 0xc9, 0xff),
-            accent_hover: Color32::from_rgb(0xc0, 0xde, 0xff),
-            on_accent: Color32::from_rgb(0x11, 0x23, 0x3c),
+            window: Color32::from_rgb(0x15, 0x13, 0x20),
+            panel: Color32::from_rgb(0x28, 0x25, 0x32),
+            surface: Color32::from_rgb(0x30, 0x2c, 0x3b),
+            surface_hover: Color32::from_rgb(0x3b, 0x36, 0x49),
+            surface_active: Color32::from_rgb(0x48, 0x40, 0x59),
+            outline: Color32::from_rgb(0x44, 0x3e, 0x52),
+            text: Color32::from_rgb(0xfa, 0xf9, 0xff),
+            secondary: Color32::from_rgb(0xb9, 0xb7, 0xcb),
+            dim: Color32::from_rgb(0x98, 0x96, 0xaf),
+            accent: Color32::from_rgb(0xc0, 0xad, 0xff),
+            accent_hover: Color32::from_rgb(0xda, 0xcf, 0xff),
+            on_accent: Color32::from_rgb(0x1b, 0x10, 0x33),
             danger: Color32::from_rgb(0xf5, 0x71, 0x7f),
             warning: Color32::from_rgb(0xf2, 0xb8, 0x5c),
-            overlay: Color32::from_rgb(0x22, 0x27, 0x2e),
+            overlay: Color32::from_rgb(0x2b, 0x27, 0x38),
             shadow: Color32::from_black_alpha(140),
             tint: Color32::TRANSPARENT,
         }
@@ -65,7 +65,7 @@ impl Palette {
     pub fn light() -> Self {
         Self {
             dark: false,
-            window: Color32::from_rgb(0xed, 0xf1, 0xf8),
+            window: Color32::from_rgb(0xf2, 0xef, 0xf9),
             panel: Color32::from_rgb(0xff, 0xff, 0xff),
             surface: Color32::from_rgb(0xee, 0xf0, 0xf3),
             surface_hover: Color32::from_rgb(0xe3, 0xe6, 0xeb),
@@ -74,8 +74,8 @@ impl Palette {
             text: Color32::from_rgb(0x14, 0x17, 0x1a),
             secondary: Color32::from_rgb(0x53, 0x5b, 0x66),
             dim: Color32::from_rgb(0x8b, 0x93, 0x9e),
-            accent: Color32::from_rgb(0x25, 0x60, 0xb5),
-            accent_hover: Color32::from_rgb(0x1b, 0x4c, 0x94),
+            accent: Color32::from_rgb(0x72, 0x4a, 0xb8),
+            accent_hover: Color32::from_rgb(0x60, 0x39, 0xa4),
             on_accent: Color32::WHITE,
             danger: Color32::from_rgb(0xd6, 0x3b, 0x4c),
             warning: Color32::from_rgb(0xb8, 0x7a, 0x14),
@@ -233,7 +233,7 @@ fn status_detail(status: Option<fastframe_theme::Status>, locale: Locale) -> Cow
     }
 }
 
-pub const RADIUS: u8 = 14;
+pub const RADIUS: u8 = 18;
 pub const RADIUS_SMALL: u8 = 6;
 pub const ROW_HEIGHT: f32 = 56.0;
 pub const COMPACT_ROW_HEIGHT: f32 = 48.0;

@@ -18,7 +18,7 @@ pub(super) fn begin(app: &mut App, ui: &egui::Ui) {
 
 pub(super) fn prepare(app: &mut App, ui: &egui::Ui, paint_background: bool) {
     let screen = ui.max_rect();
-    let photo = if super::customize::background_visible(app) {
+    let mut photo = if super::customize::background_visible(app) {
         let photo = app.background_photo.as_mut().unwrap();
         let (texture, size) = photo.backdrop(ui.ctx(), app.settings.background_blur.min(100));
         Some((
@@ -29,6 +29,22 @@ pub(super) fn prepare(app: &mut App, ui: &egui::Ui, paint_background: bool) {
     } else {
         None
     };
+    // Rustify's artwork-backed shell, using Spoty's existing bounded blur cache.
+    if photo.is_none() && app.settings.accent_from_art && !app.settings.reduced_glass_effects {
+        let art = app
+            .now_playing()
+            .and_then(|now| now.art_small.or(now.art_url));
+        if let Some(texture) =
+            app.lyrics_backdrop
+                .texture(ui.ctx(), app.backend.art(), art.as_deref())
+        {
+            photo = Some((
+                texture.id(),
+                super::lyrics::cover_uv(screen.size(), texture.size_vec2()),
+                if app.palette.dark { 0.38 } else { 0.2 },
+            ));
+        }
+    }
     let target = app.now_playing_tint().unwrap_or(app.palette.accent);
     let now = ui.input(|i| i.time);
     let key = Id::new("glass-atmosphere-fade");
@@ -62,6 +78,17 @@ pub(super) fn prepare(app: &mut App, ui: &egui::Ui, paint_background: bool) {
     };
     ui.ctx()
         .data_mut(|data| data.insert_temp(Id::new("glass-scene"), scene));
+    if paint_background && !super::customize::background_visible(app) {
+        ui.painter().rect_filled(screen, 0.0, app.palette.window);
+        if let Some((texture, crop, opacity)) = photo {
+            ui.painter().image(
+                texture,
+                screen,
+                crop,
+                Color32::from_white_alpha((opacity * 255.0) as u8),
+            );
+        }
+    }
     if paint_background && photo.is_none() {
         let mut mesh = egui::Mesh::default();
         for p in [
@@ -83,7 +110,7 @@ fn atmosphere(scene: Scene, p: egui::Pos2) -> Color32 {
     let glow = (1.0 - ((q.x - 0.65).powi(2) + (q.y - 0.15).powi(2)).sqrt()).max(0.0);
     scene.palette.window.lerp_to_gamma(
         scene.tint,
-        glow * if scene.palette.dark { 0.24 } else { 0.12 },
+        glow * if scene.palette.dark { 0.30 } else { 0.10 },
     )
 }
 
@@ -95,7 +122,7 @@ pub(crate) fn surface(ui: &egui::Ui, rect: Rect, palette: &Palette, radius: f32)
         rect,
         palette,
         radius,
-        if palette.dark { 0.62 } else { 0.72 },
+        if palette.dark { 0.35 } else { 0.72 },
     );
 }
 
@@ -175,7 +202,7 @@ fn material(ui: &egui::Ui, rect: Rect, palette: &Palette, radius: f32, fill: f32
             let rim = (1.0 - fraction).powi(3);
             light.colored_vertex(
                 v.pos,
-                Color32::from_white_alpha((rim * (12.0 + 100.0 * specular)) as u8),
+                Color32::from_white_alpha((rim * (4.0 + 36.0 * specular)) as u8),
             );
         }
         light.indices = mesh.indices.clone();
@@ -200,9 +227,9 @@ fn material(ui: &egui::Ui, rect: Rect, palette: &Palette, radius: f32, fill: f32
         })
     };
     let edge = if palette.dark {
-        Color32::from_white_alpha((30.0 + shine * 36.0) as u8)
+        Color32::from_white_alpha((20.0 + shine * 18.0) as u8)
     } else {
-        Color32::from_white_alpha(200)
+        Color32::from_white_alpha(150)
     };
     ui.painter().rect_stroke(
         rect.shrink(0.5),
@@ -215,20 +242,24 @@ fn material(ui: &egui::Ui, rect: Rect, palette: &Palette, radius: f32, fill: f32
         rect.top() + 1.5,
         egui::Stroke::new(
             1.0,
-            Color32::from_white_alpha(if palette.dark { 45 } else { 220 }),
+            Color32::from_white_alpha(if palette.dark { 18 } else { 120 }),
         ),
     );
 }
 
 pub(super) fn panel(app: &App, ui: &egui::Ui, opacity: f32) {
+    panel_at(app, ui, ui.max_rect().expand(6.0), opacity);
+}
+
+pub(super) fn panel_at(app: &App, ui: &egui::Ui, rect: Rect, opacity: f32) {
     let fill = if super::customize::background_visible(app) {
         opacity.clamp(0.0, 1.0)
     } else if app.palette.dark {
-        0.62
+        0.68
     } else {
-        0.72
+        0.84
     };
-    material(ui, ui.max_rect().expand(6.0), &app.palette, 20.0, fill);
+    material(ui, rect, &app.palette, 26.0, fill);
 }
 
 /// Damped spring with bounded integration steps. Only repaints while settling.

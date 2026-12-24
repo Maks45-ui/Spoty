@@ -587,7 +587,7 @@ pub(super) fn show_animated(app: &mut App, ui: &mut egui::Ui, open: f32) {
         panel = panel.resizable(false).exact_size(app.settings.sidebar_width.clamp(*fit.range.start(), *fit.range.end()) * open);
     }
     let response = panel.show(ui, |ui| {
-        super::glass::panel(app, ui, app.settings.library_opacity);
+        super::glass::panel_at(app, ui, ui.max_rect().expand2(vec2(10.0, top as f32)), app.settings.library_opacity);
         let art_rect = expanded_art.then(|| expanded_art_rect(ui));
         if let Some(rect) = art_rect.filter(|_| !floating_art) {
             reserve_expanded_art(ui, rect);
@@ -1026,8 +1026,8 @@ fn nav_row(
     if ui.is_rect_visible(rect) {
         let hover = ui.ctx().animate_bool_with_time(response.id.with("glass-hover"), active || response.hovered(), crate::motion::seconds(ui.ctx(), 0.18));
         if hover > 0.001 {
-            super::glass::surface(ui, rect.shrink(1.0), palette, 19.0);
-            ui.painter().rect_filled(rect.shrink(3.0), 17.0, palette.accent.gamma_multiply(0.08 * hover));
+            ui.painter().rect_filled(rect.shrink(1.0), 14.0, palette.accent.gamma_multiply((if active { 0.28 } else { 0.12 }) * hover));
+            ui.painter().rect_stroke(rect.shrink(1.0), 14.0, egui::Stroke::new(1.0, palette.text.gamma_multiply(0.14 * hover)), egui::StrokeKind::Inside);
         }
         let color = if active || response.hovered() {
             palette.text
@@ -1054,6 +1054,8 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     let page = app.page().clone();
     let locale = app.locale;
     ui.add_space(4.0);
+    theme::text(ui, &gettext(locale, "Library"), theme::semibold(22.0), palette.text);
+    ui.add_space(18.0);
     if nav_row(
         ui,
         &palette,
@@ -1088,6 +1090,12 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
         app.actions.push(Action::SetQueueTab(crate::model::QueueTab::Recents));
         app.actions.push(Action::Open(Page::Queue));
         app.actions.push(Action::LoadMoreRecents);
+    }
+    if nav_row(ui, &palette, Icon::Library, &gettext(locale, "Your Library"), matches!(page, Page::Albums | Page::Artists | Page::Podcasts)).clicked() {
+        app.actions.push(Action::Open(Page::Albums));
+    }
+    if nav_row(ui, &palette, Icon::Settings, &gettext(locale, "Settings"), page == Page::Settings).clicked() {
+        app.actions.push(Action::Open(Page::Settings));
     }
     if nav_row(ui, &palette, Icon::Heart, &gettext(locale, "Liked Songs"), page == Page::LikedSongs).clicked() {
         app.actions.push(Action::Open(Page::LikedSongs));

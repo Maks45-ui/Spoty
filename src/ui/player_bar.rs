@@ -58,7 +58,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             super::PanelSide::Bottom,
         ))
         .show(ui, |ui| {
-            super::glass::panel(app, ui, app.settings.player_opacity);
+            super::glass::panel_at(app, ui, ui.max_rect().expand2(vec2(16.0, 0.0)), app.settings.player_opacity);
             let rect = ui.max_rect();
             let now = app.now_playing();
             // The whole bar, margins included, behind everything else.
@@ -425,7 +425,7 @@ fn eased_fill(ctx: &egui::Context, panel: Color32, tint: Option<Color32>) -> Col
 fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option<&NowPlaying>) {
     let palette = app.palette;
     let cy = region.center().y;
-    let cover_rect = Rect::from_min_size(pos2(region.left() + 4.0, cy - 28.0), Vec2::splat(56.0));
+    let cover_rect = Rect::from_min_size(pos2(region.left() + 4.0, cy - 32.0), Vec2::splat(64.0));
 
     let Some(now) = now else {
         super::widgets::paint_cover(ui, &palette, None, cover_rect, 6.0, Icon::Music, None);

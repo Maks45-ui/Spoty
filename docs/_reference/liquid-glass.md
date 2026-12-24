@@ -19,8 +19,11 @@ without storing page screenshots. System reduced motion disables these changes.
 
 ## Resource use
 
-There are no new dependencies, framebuffer readbacks, per-panel textures or
-additional image decoding jobs. Wallpaper blur continues to use the existing
+There are no new dependencies, framebuffer readbacks or per-panel textures.
+The Rustify adaptation reuses `lyrics_backdrop` for a single blurred album
+texture bounded to 256 by 256 pixels. Its existing worker decodes and blurs
+off the UI thread. Custom wallpaper has priority. Economy mode skips this
+request. The fullscreen view shares the same cache. Wallpaper blur continues to use the existing
 640-pixel preview and asynchronous worker. Original wallpaper decoding remains
 bounded by the existing image loader. Image and artwork caches retain their
 existing limits.
@@ -46,3 +49,12 @@ in both themes, checking finite coordinates, valid indices and bounded geometry.
 The demo surfaces `glass-photo` and `glass-economy` provide repeatable visual
 checks without a Spotify session or music playback. Use the existing `light`,
 `compact-player` and `lyrics-fullscreen` demo surfaces for the other layouts.
+
+## Rustify adaptation
+
+Rustify's MIT-licensed `ui_kit.rs`, `shell.rs`, `sidebar.rs` and home layout
+provide palette values, 26-point panel corners, 12-point gutters, navigation
+hierarchy and compact tile presentation. See THIRD_PARTY_NOTICES.md. The
+original Rustify source archive stays outside the Spoty repository. Rust-glass
+and its wgpu renderer are not added as dependencies. The existing Inter font
+remains. User palettes, wallpaper, opacity and playback actions are preserved.

@@ -39,6 +39,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check header joins the glass background
         run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib the_header_fades_from_the_art_or_the_palettes_wash
+      - name: Check home content and navigation models
+        run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib ui::home::tests
       - name: Check optical geometry
         run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib ui::glass::tests
       - name: Check theme portability and invalid imports

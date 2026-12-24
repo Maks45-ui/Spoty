@@ -53,17 +53,12 @@ pub(super) fn panel_frame(app: &App, frame: Frame, side: PanelSide) -> Frame {
     if !app.settings.separate_panels {
         return frame;
     }
-    let mut gap = Margin::same(0);
-    match side {
-        PanelSide::Left => gap.right = 6,
-        PanelSide::Right | PanelSide::RightList => gap.left = 6,
-        PanelSide::Bottom => { gap.top = 8; gap.left = 8; gap.right = 8; gap.bottom = 8; },
-    }
-    let palette = app.palette;
-    frame
-        .outer_margin(gap)
-        .corner_radius(22)
-        .stroke(Stroke::new(1.0, blend(palette.outline, palette.secondary, 0.28)))
+    let gap = match side {
+        PanelSide::Left => Margin { left: 12, right: 12, top: 12, bottom: 0 },
+        PanelSide::Right | PanelSide::RightList => Margin { left: 12, right: 12, top: 12, bottom: 0 },
+        PanelSide::Bottom => Margin::same(12),
+    };
+    frame.outer_margin(gap).corner_radius(26).stroke(Stroke::NONE)
 }
 
 pub fn show(app: &mut App, ui: &mut egui::Ui) {

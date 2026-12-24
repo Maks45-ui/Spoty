@@ -73,9 +73,9 @@ struct Tile {
 }
 
 /// The height of a quick-access tile, and so the side of its cover.
-const TILE_HEIGHT: f32 = 60.0;
+const TILE_HEIGHT: f32 = 64.0;
 /// How many quick-access tiles Home shows, as Spotify does.
-const TILES: usize = 8;
+const TILES: usize = 9;
 
 /// What was played most recently, as Spotify's Home shows it: the playlists,
 /// albums, artists and podcasts songs were played from, Liked Songs, and
@@ -193,7 +193,7 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let tiles = quick_access_tiles(app);
     let available = ui.available_width();
-    let columns = ((available / 300.0).floor() as usize).clamp(2, 4);
+    let columns = ((available / 280.0).floor() as usize).clamp(1, 3);
     let gap = 10.0;
     let tile_width = (available - gap * (columns as f32 - 1.0)) / columns as f32;
     let rows = tiles.len().div_ceil(columns);
@@ -217,13 +217,11 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                     ui.allocate_exact_size(vec2(tile_width, TILE_HEIGHT), Sense::click());
                 if ui.is_rect_visible(rect) {
                     let hovered = ui.rect_contains_pointer(rect);
-                    let fill = if hovered {
-                        palette.surface_hover
-                    } else {
-                        palette.surface
-                    };
-                    ui.painter().rect_filled(rect, CornerRadius::same(6), fill);
-                    let cover = Rect::from_min_size(rect.min, Vec2::splat(TILE_HEIGHT));
+                    super::glass::surface(ui, rect, &palette, 18.0);
+                    if hovered {
+                        ui.painter().rect_filled(rect, 18.0, palette.text.gamma_multiply(0.05));
+                    }
+                    let cover = Rect::from_min_size(rect.min + vec2(5.0, 5.0), Vec2::splat(TILE_HEIGHT-10.0));
                     if *liked {
                         super::sidebar::liked_cover(ui, cover, 6.0);
                     } else {
@@ -237,7 +235,7 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                             Some(app.backend.art()),
                         );
                     }
-                    let play_room = if hovered && uri.is_some() { 52.0 } else { 12.0 };
+                    let play_room = if uri.is_some() { 50.0 } else { 12.0 };
                     let text_rect = Rect::from_min_max(
                         pos2(cover.right() + 12.0, rect.top()),
                         pos2(rect.right() - play_room, rect.bottom()),
@@ -246,18 +244,26 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                         &ui.painter().with_clip_rect(text_rect),
                         text_rect.left(),
                         text_rect.right(),
-                        rect.center().y,
+                        rect.center().y - 8.0,
                         name,
-                        theme::bold(14.5),
+                        theme::medium(14.0),
                         palette.text,
                     );
-                    if hovered && let Some(uri) = uri {
+                    let subtitle = match page {
+                        Page::Playlist(id) => app.known_playlist(id).map(|p| p.owner_name().to_string()).unwrap_or_else(|| gettext(app.locale, "Playlist").into_owned()),
+                        Page::Artist(_) => gettext(app.locale, "Artist").into_owned(),
+                        Page::Album(_) => gettext(app.locale, "Album").into_owned(),
+                        Page::LikedSongs => gettext(app.locale, "Liked Songs").into_owned(),
+                        _ => gettext(app.locale, "Track").into_owned(),
+                    };
+                    crate::bidi::paint_line(&ui.painter().with_clip_rect(text_rect), text_rect.left(), text_rect.right(), rect.center().y+13.0, &subtitle, theme::regular(12.0), palette.secondary);
+                    if let Some(uri) = uri {
                         let context_here =
                             app.playing_context_uri().as_deref() == Some(uri.as_str());
                         let playing_here = context_here && app.believed_playing();
                         let button = Rect::from_center_size(
-                            pos2(rect.right() - 28.0, rect.center().y),
-                            Vec2::splat(40.0),
+                            pos2(rect.right() - 25.0, rect.center().y),
+                            Vec2::splat(34.0),
                         );
                         let mut child =
                             ui.new_child(egui::UiBuilder::new().max_rect(button).layout(
@@ -270,7 +276,7 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui) {
                             } else {
                                 Icon::PlayFilled
                             },
-                            40.0,
+                            34.0,
                             palette.accent,
                             palette.accent_hover,
                             palette.on_accent,

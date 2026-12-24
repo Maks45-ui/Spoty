@@ -2919,7 +2919,6 @@ pub fn card(
     let mut play = false;
     if ui.is_rect_visible(rect) {
         let hovered = ui.rect_contains_pointer(rect);
-        super::glass::surface(ui, rect.shrink(2.0), &palette, 18.0);
         if hovered {
             ui.painter().rect_filled(
                 rect,
@@ -2930,7 +2929,7 @@ pub fn card(
             );
         }
         let image_rect = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(image_size));
-        let radius = if circular { image_size / 2.0 } else { 6.0 };
+        let radius = if circular { image_size / 2.0 } else { 24.0 };
         paint_shadow(ui, &palette, image_rect, radius);
         paint_cover(
             ui,

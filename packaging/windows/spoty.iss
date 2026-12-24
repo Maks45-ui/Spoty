@@ -11,7 +11,7 @@
 [Setup]
 AppId={{DE4F4173-7AC1-4516-A460-F65189FBE53A}
 AppName=Spoty
-AppVersion=0.4.1
+AppVersion=0.5.0
 AppPublisher=Maks45-ui
 AppSupportURL=https://github.com/Maks45-ui/Spoty/issues
 DefaultDirName={localappdata}\Programs\Spoty
@@ -40,6 +40,8 @@ Source: "..\browser\open.html"; DestDir: "{app}\browser-extension"; Flags: ignor
 Source: "..\browser\open.js"; DestDir: "{app}\browser-extension"; Flags: ignoreversion
 Source: "..\..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\third-party\Rustify-LICENSE.txt"; DestDir: "{app}\third-party"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\Spoty"; Filename: "{app}\spoty.exe"
