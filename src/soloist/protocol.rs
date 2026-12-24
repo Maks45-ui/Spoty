@@ -1,5 +1,5 @@
 //! Only commands documented by Spotify's Soloist WebSocket API. Context
-//! loads retain their offsets through Spotifast's existing Spotify API path.
+//! loads with offsets retain them through the existing Spotify API path.
 use crate::{
     api::{client::ApiError, models::*},
     backend::{ApiRequest, ApiResponse, RemoteAction},
@@ -187,10 +187,54 @@ impl Client {
                     result,
                 })
             }
-            // Adding remains on the existing serialized queue writer, so an
-            // album and a single addition cannot overtake one another.
+            ApiRequest::AddToQueue {
+                uri,
+                device_id,
+                label,
+            } if device_id.is_some() && device_id == &device.id => {
+                let (_, result) = self.enqueue(port, std::slice::from_ref(uri)).await;
+                Some(ApiResponse::QueueAdded {
+                    label: label.clone(),
+                    result,
+                })
+            }
+            ApiRequest::AddManyToQueue {
+                request,
+                uris,
+                device_id,
+            } if device_id.is_some() && device_id == &device.id => {
+                let (added, result) = self.enqueue(port, uris).await;
+                Some(ApiResponse::QueueBatchAdded {
+                    request: *request,
+                    added,
+                    result,
+                })
+            }
             _ => None,
         }
+    }
+    async fn enqueue(&self, port: u16, uris: &[String]) -> (usize, Result<(), ApiError>) {
+        let _guard = self.serial.lock().await;
+        let mut added = 0;
+        for uri in uris {
+            // Soloist documents only track URIs for queue additions.
+            if crate::util::uri_kind(uri) != Some("track") {
+                return (
+                    added,
+                    Err(failure(anyhow::anyhow!(
+                        "Soloist can only add tracks to its queue"
+                    ))),
+                );
+            }
+            if let Err(error) = self
+                .rpc_unlocked(port, json!({"command":"add_to_queue", "uri":uri}), None)
+                .await
+            {
+                return (added, Err(failure(error)));
+            }
+            added += 1;
+        }
+        (added, Ok(()))
     }
     async fn rpc(&self, port: u16, body: Value, response_type: Option<&str>) -> Result<Value> {
         let _guard = self.serial.lock().await;
@@ -246,7 +290,30 @@ fn commands(request: &ApiRequest) -> Option<Vec<Value>> {
     };
     let command = match action {
         RemoteAction::Play if play.is_none() => json!({"command":"play"}),
-        RemoteAction::Play => return None, // Preserve context, ordering and selected occurrence.
+        RemoteAction::Play => {
+            let play = play.as_ref()?;
+            // The public API accepts one URI, with no context offset. Never
+            // flatten a playlist, lose duplicate occurrences or replace an
+            // explicit track list with an invented manual queue.
+            if play.position_ms != 0 || play.offset_position.is_some_and(|offset| offset != 0) {
+                return None;
+            }
+            let uri = match (&play.context_uri, play.uris.as_slice()) {
+                (Some(context), []) => context,
+                (None, [uri]) => uri,
+                _ => return None,
+            };
+            if play.offset_uri.as_ref().is_some_and(|offset| offset != uri) {
+                return None;
+            }
+            if !matches!(
+                crate::util::uri_kind(uri),
+                Some("track" | "episode" | "album" | "playlist")
+            ) {
+                return None;
+            }
+            json!({"command":"play", "uri":uri})
+        }
         RemoteAction::Pause => json!({"command":"pause"}),
         RemoteAction::Next => json!({"command":"skip_next"}),
         RemoteAction::Previous => json!({"command":"skip_prev"}),
@@ -470,6 +537,89 @@ mod tests {
             flag: false,
             repeat: "off".into(),
         }
+    }
+    #[test]
+    fn direct_starts_preserve_unsupported_context_requests() {
+        use crate::api::client::PlayRequest;
+        let request = |play| ApiRequest::Remote {
+            play: Some(play),
+            ..remote(RemoteAction::Play)
+        };
+        assert_eq!(
+            commands(&request(PlayRequest::tracks(vec![
+                "spotify:track:t".into()
+            ])))
+            .unwrap(),
+            vec![json!({"command":"play", "uri":"spotify:track:t"})]
+        );
+        assert_eq!(
+            commands(&request(PlayRequest::context("spotify:album:a"))).unwrap(),
+            vec![json!({"command":"play", "uri":"spotify:album:a"})]
+        );
+        assert!(
+            commands(&request(
+                PlayRequest::context("spotify:playlist:p").starting_at_index(3)
+            ))
+            .is_none()
+        );
+        assert!(
+            commands(&request(PlayRequest::tracks(vec![
+                "spotify:track:a".into(),
+                "spotify:track:b".into()
+            ])))
+            .is_none()
+        );
+    }
+
+    #[tokio::test]
+    async fn direct_queue_keeps_partial_success_and_never_retries_rejections() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = tokio::spawn(async move {
+            for (uri, reject) in [("spotify:track:a", false), ("spotify:track:b", true)] {
+                let (stream, _) = listener.accept().await.unwrap();
+                let mut socket = tokio_tungstenite::accept_async(stream).await.unwrap();
+                let message = socket.next().await.unwrap().unwrap();
+                let command: Value = serde_json::from_str(message.to_text().unwrap()).unwrap();
+                assert_eq!(command["command"], "add_to_queue");
+                assert_eq!(command["uri"], uri);
+                let response = if reject {
+                    json!({"type":"error", "message":"private detail"})
+                } else {
+                    json!({"type":"command_result", "command":"add_to_queue"})
+                };
+                socket
+                    .send(Message::Text(response.to_string().into()))
+                    .await
+                    .unwrap();
+            }
+        });
+        let client = Client::default();
+        client.listening(Some(port));
+        client.bind(Some(Device {
+            id: Some("soloist".into()),
+            ..Default::default()
+        }));
+        let response = client
+            .dispatch(&ApiRequest::AddManyToQueue {
+                request: 4,
+                device_id: Some("soloist".into()),
+                uris: vec![
+                    "spotify:track:a".into(),
+                    "spotify:track:b".into(),
+                    "spotify:track:c".into(),
+                ],
+            })
+            .await;
+        assert!(matches!(
+            response,
+            Some(ApiResponse::QueueBatchAdded {
+                request: 4,
+                added: 1,
+                result: Err(_)
+            })
+        ));
+        server.await.unwrap();
     }
     #[tokio::test]
     async fn acknowledgements_are_correlated_and_remote_errors_are_redacted() {

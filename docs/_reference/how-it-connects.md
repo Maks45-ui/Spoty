@@ -853,7 +853,11 @@ Spotifast downloads it directly from Spotify, stores its personal key in the
 system credential store, and starts one child with a loopback-only WebSocket.
 The device must appear in the signed-in account's Spotify device list before
 local control is enabled. Basic commands and state use the local API;
-collection starts keep their offset through the existing playback request.
+single-item and offset-free context starts and track queue additions use the
+documented local commands. Offset, position and multi-item list starts keep
+the existing playback request, preserving occurrence and context semantics.
+Soloist errors are returned without retrying mutations through another API.
+This routing does not grant Premium capabilities to a Free account.
 Library and metadata connections remain available through the existing Web
 API and librespot session. Signing out stops the child and deletes its saved
 key and pairing data. Soloist's own streaming traffic is not routed by

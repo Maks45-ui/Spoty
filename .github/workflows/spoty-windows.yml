@@ -47,6 +47,8 @@ jobs:
         run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib update_checks_offer_installation_without_starting_a_download
       - name: Check lyrics matching and cache
         run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib lyrics::tests
+      - name: Check direct Soloist commands
+        run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib soloist::protocol::tests
       - name: Test installation and removal
         run: |
           $setup = Join-Path $PWD 'dist\Spoty-Setup-x64.exe'
