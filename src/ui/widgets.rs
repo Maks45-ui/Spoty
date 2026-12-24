@@ -3394,6 +3394,7 @@ pub fn thin_slider(
             Color32::from_black_alpha(40)
         };
         ui.painter().rect_filled(bar, 2.0, track_color);
+        ui.painter().rect_stroke(bar.expand(1.0), 3.0, egui::Stroke::new(0.5,palette.outline), egui::StrokeKind::Inside);
         let filled = Rect::from_min_max(
             bar.min,
             pos2(bar.left() + bar.width() * shown.clamp(0.0, 1.0), bar.max.y),
@@ -3403,6 +3404,7 @@ pub fn thin_slider(
         if active {
             ui.painter()
                 .circle_filled(pos2(filled.right(), bar.center().y), 6.0, palette.text);
+            ui.painter().circle_stroke(pos2(filled.right(),bar.center().y), 6.0, egui::Stroke::new(1.0,Color32::from_white_alpha(160)));
         }
     }
     event

@@ -1037,13 +1037,8 @@ fn nav_row(
         let icon_rect =
             Rect::from_center_size(pos2(rect.left() + 22.0, rect.center().y), Vec2::splat(22.0));
         icon.image(color, 22.0).paint_at(ui, icon_rect);
-        ui.painter().text(
-            pos2(rect.left() + 46.0, rect.center().y),
-            egui::Align2::LEFT_CENTER,
-            label,
-            theme::bold(15.0),
-            color,
-        );
+        let text = super::widgets::ellipsized(ui, label, theme::semibold(14.0), color, (rect.width()-58.0).max(1.0), 1);
+        ui.painter().galley(pos2(rect.left()+46.0,rect.center().y-text.size().y*0.5), text, color);
     }
     response.widget_info(|| {
         egui::WidgetInfo::selected(egui::WidgetType::Button, ui.is_enabled(), active, label)

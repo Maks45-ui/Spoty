@@ -222,7 +222,7 @@ fn material(ui: &egui::Ui, rect: Rect, palette: &Palette, radius: f32, fill: f32
 
 pub(super) fn panel(app: &App, ui: &egui::Ui, opacity: f32) {
     let fill = if super::customize::background_visible(app) {
-        opacity.clamp(0.15, 1.0)
+        opacity.clamp(0.0, 1.0)
     } else if app.palette.dark {
         0.62
     } else {

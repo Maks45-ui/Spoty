@@ -49,17 +49,7 @@ pub(super) enum PanelSide {
 
 /// Give the shared edge a gutter and keep the outline readable across themes.
 pub(super) fn panel_frame(app: &App, frame: Frame, side: PanelSide) -> Frame {
-    let frame = if customize::background_visible(app) {
-        let fill = match side {
-            PanelSide::Left => customize::opacity(frame.fill, app.settings.library_opacity),
-            PanelSide::RightList => customize::opacity(frame.fill, app.settings.list_opacity),
-            PanelSide::Right => customize::opacity(frame.fill, app.settings.panel_opacity),
-            PanelSide::Bottom => customize::opacity(frame.fill, app.settings.player_opacity),
-        };
-        frame.fill(fill)
-    } else {
-        frame.fill(Color32::TRANSPARENT)
-    };
+    let frame = frame.fill(Color32::TRANSPARENT);
     if !app.settings.separate_panels {
         return frame;
     }

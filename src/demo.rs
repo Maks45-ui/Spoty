@@ -1584,6 +1584,16 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     url: "https://spotifast.rocks/download/".into(),
                 });
             }
+            "glass-photo" => {
+                let mut pixels=Vec::with_capacity(256*256*3);
+                for y in 0..256 { for x in 0..256 {
+                    pixels.extend_from_slice(&[x as u8, y as u8, if (x/32+y/32)%2==0 {220} else {40}]);
+                }}
+                app.background_photo=Some(crate::background_photo::Photo::new(egui::ColorImage::from_rgb([256,256],&pixels)));
+                app.settings.background_opacity=0.9;
+                app.settings.background_blur=8;
+            }
+            "glass-economy" => app.settings.reduced_glass_effects=true,
             "personal-app" => app.dialog = Some(Dialog::PersonalAppIntro),
             "slow-banner" => app.slow_banner = true,
             "audio-key-banner" => app.audio_key_banner = true,
