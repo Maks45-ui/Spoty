@@ -67,7 +67,7 @@ pub(super) fn panel_frame(app: &App, frame: Frame, side: PanelSide) -> Frame {
     match side {
         PanelSide::Left => gap.right = 6,
         PanelSide::Right | PanelSide::RightList => gap.left = 6,
-        PanelSide::Bottom => gap.top = 6,
+        PanelSide::Bottom => { gap.top = 8; gap.left = 8; gap.right = 8; gap.bottom = 8; },
     }
     let palette = app.palette;
     frame
@@ -427,6 +427,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                     })
                     .show(ui, |ui| {
                         ui.set_min_width(ui.available_width());
+                        glass::page_transition(ui, &page.encode());
                         match page {
                             Page::Home => home::show(app, ui),
                             Page::TopSongs => collection::top_songs(app, ui),

@@ -45,6 +45,7 @@ fn close(app: &mut App) {
 }
 
 pub(super) fn card(app: &mut App, ui: &mut Ui) {
+    super::glass::prepare(app, ui, false);
     let palette = app.palette;
     let bounds = ui.max_rect().shrink(4.0);
     let origin = bounds.min;

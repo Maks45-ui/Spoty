@@ -13,6 +13,10 @@ struct Scene {
 }
 
 pub(super) fn begin(app: &mut App, ui: &egui::Ui) {
+    prepare(app, ui, true);
+}
+
+pub(super) fn prepare(app: &mut App, ui: &egui::Ui, paint_background: bool) {
     let screen = ui.max_rect();
     let photo = if super::customize::background_visible(app) {
         let photo = app.background_photo.as_mut().unwrap();
@@ -25,7 +29,30 @@ pub(super) fn begin(app: &mut App, ui: &egui::Ui) {
     } else {
         None
     };
-    let tint = app.now_playing_tint().unwrap_or(app.palette.accent);
+    let target = app.now_playing_tint().unwrap_or(app.palette.accent);
+    let now = ui.input(|i| i.time);
+    let key = Id::new("glass-atmosphere-fade");
+    let (mut start, mut end, mut at) = ui
+        .ctx()
+        .data(|data| data.get_temp::<(Color32, Color32, f64)>(key))
+        .unwrap_or((target, target, now));
+    let t = ((now - at) / 0.55).clamp(0.0, 1.0) as f32;
+    let current = start.lerp_to_gamma(end, t * t * (3.0 - 2.0 * t));
+    if end != target {
+        start = current;
+        end = target;
+        at = now;
+    }
+    let tint = if crate::motion::reduced(ui.ctx()) {
+        target
+    } else {
+        current
+    };
+    if tint != target {
+        ui.ctx().request_repaint();
+    }
+    ui.ctx()
+        .data_mut(|data| data.insert_temp(key, (start, end, at)));
     let scene = Scene {
         screen,
         photo,
@@ -35,7 +62,7 @@ pub(super) fn begin(app: &mut App, ui: &egui::Ui) {
     };
     ui.ctx()
         .data_mut(|data| data.insert_temp(Id::new("glass-scene"), scene));
-    if photo.is_none() {
+    if paint_background && photo.is_none() {
         let mut mesh = egui::Mesh::default();
         for p in [
             screen.left_top(),
@@ -81,6 +108,7 @@ fn material(ui: &egui::Ui, rect: Rect, palette: &Palette, radius: f32, fill: f32
         .data(|data| data.get_temp::<Scene>(Id::new("glass-scene")));
     let reduced = scene.is_none_or(|s| s.reduced);
     let radius = radius.min(rect.height() * 0.5).min(rect.width() * 0.5);
+    let mut reflection = None;
     if !reduced {
         let scene = scene.unwrap();
         let mut mesh = match scene.photo {
@@ -132,6 +160,26 @@ fn material(ui: &egui::Ui, rect: Rect, palette: &Palette, radius: f32, fill: f32
         for i in 1..N - 1 {
             mesh.add_triangle((5 * N) as u32, (5 * N + i) as u32, (5 * N + i + 1) as u32);
         }
+        let mut light = egui::Mesh::default();
+        let pointer = ui
+            .input(|i| i.pointer.hover_pos())
+            .unwrap_or(rect.left_top());
+        for (i, v) in mesh.vertices.iter().enumerate() {
+            let fraction = rings[i / N];
+            let theta = std::f32::consts::PI
+                + (i % N / 12) as f32 * std::f32::consts::FRAC_PI_2
+                + (i % 12) as f32 / 11.0 * std::f32::consts::FRAC_PI_2;
+            let normal = egui::vec2(theta.cos(), theta.sin());
+            let direction = (pointer - v.pos).normalized();
+            let specular = normal.dot(direction).max(0.0).powi(8);
+            let rim = (1.0 - fraction).powi(3);
+            light.colored_vertex(
+                v.pos,
+                Color32::from_white_alpha((rim * (12.0 + 100.0 * specular)) as u8),
+            );
+        }
+        light.indices = mesh.indices.clone();
+        reflection = Some(light);
         ui.painter().add(egui::Shape::mesh(mesh));
     }
     let coverage = if reduced { 1.0 } else { fill };
@@ -140,6 +188,9 @@ fn material(ui: &egui::Ui, rect: Rect, palette: &Palette, radius: f32, fill: f32
         radius,
         super::customize::opacity(palette.panel, coverage),
     );
+    if let Some(light) = reflection {
+        ui.painter().add(egui::Shape::mesh(light));
+    }
     let pointer = ui.input(|i| i.pointer.hover_pos());
     let shine = if reduced {
         0.0
@@ -263,4 +314,24 @@ mod tests {
             }
         }
     }
+}
+
+/// Page transitions retain live controls and allocate no page snapshots.
+pub(super) fn page_transition(ui: &mut egui::Ui, page: &str) {
+    if crate::motion::reduced(ui.ctx()) {
+        return;
+    }
+    let key = Id::new("glass-page-transition");
+    let now = ui.input(|i| i.time);
+    let previous = ui.ctx().data(|data| data.get_temp::<(String, f64)>(key));
+    let at = previous
+        .filter(|(p, _)| p == page)
+        .map_or(now, |(_, at)| at);
+    let t = ((now - at) / 0.22).clamp(0.0, 1.0) as f32;
+    ui.set_opacity(0.5 + 0.5 * t * t * (3.0 - 2.0 * t));
+    if t < 1.0 {
+        ui.ctx().request_repaint();
+    }
+    ui.ctx()
+        .data_mut(|data| data.insert_temp(key, (page.to_owned(), at)));
 }
