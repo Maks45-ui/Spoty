@@ -40,10 +40,14 @@ jobs:
       - name: Build offline visual check client
         if: inputs.visual_check == true
         run: |
+          $binary = Join-Path $PWD 'target\x86_64-pc-windows-msvc\release\spoty.exe'
+          $production = Join-Path $env:RUNNER_TEMP 'spoty-production.exe'
+          Copy-Item -LiteralPath $binary -Destination $production
           cargo build --locked --release --no-default-features --features demo --target x86_64-pc-windows-msvc --bin spoty
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $binary = Join-Path $PWD 'target\x86_64-pc-windows-msvc\release\spoty.exe'
           Copy-Item -LiteralPath $binary -Destination 'dist\spoty-visual-check.exe'
+          Copy-Item -LiteralPath $production -Destination $binary -Force
       - name: Check header joins the glass background
         run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib the_header_fades_from_the_art_or_the_palettes_wash
       - name: Check home content and navigation models
