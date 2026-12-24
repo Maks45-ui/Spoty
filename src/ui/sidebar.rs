@@ -1054,7 +1054,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     let page = app.page().clone();
     let locale = app.locale;
     ui.add_space(4.0);
-    theme::text(ui, &gettext(locale, "Library"), theme::semibold(22.0), palette.text);
+    theme::text(ui, gettext(locale, "Library").into_owned(), theme::semibold(22.0), palette.text);
     ui.add_space(18.0);
     if nav_row(
         ui,
@@ -1091,7 +1091,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
         app.actions.push(Action::Open(Page::Queue));
         app.actions.push(Action::LoadMoreRecents);
     }
-    if nav_row(ui, &palette, Icon::Library, &gettext(locale, "Your Library"), matches!(page, Page::Albums | Page::Artists | Page::Podcasts)).clicked() {
+    if nav_row(ui, &palette, Icon::Library, &gettext(locale, "Library"), matches!(page, Page::Albums | Page::Artists | Page::Podcasts)).clicked() {
         app.actions.push(Action::Open(Page::Albums));
     }
     if nav_row(ui, &palette, Icon::Settings, &gettext(locale, "Settings"), page == Page::Settings).clicked() {

@@ -1,7 +1,7 @@
 //! Shared optical material. Reuses the backdrop texture, with no framebuffer
 //! readbacks, extra render targets, persistent meshes or per-panel image copies.
 use crate::{app::App, theme::Palette};
-use egui::{Color32, Id, Rect, Vec2, pos2};
+use egui::{Color32, Id, Rect, Vec2};
 
 #[derive(Clone, Copy)]
 struct Scene {
@@ -292,6 +292,7 @@ pub(crate) fn spring(ui: &egui::Ui, id: Id, target: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use egui::pos2;
     #[test]
     fn optical_mesh_stays_finite_and_bounded_at_narrow_sizes() {
         for dark in [false, true] {
