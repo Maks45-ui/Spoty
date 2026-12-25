@@ -549,7 +549,7 @@ pub(super) fn show_animated(app: &mut App, ui: &mut egui::Ui, open: f32) {
     let floating_art = app.settings.sidebar_grid && expanded_art;
     // The traffic lights float over the top-left of the sidebar now, so the
     // first nav row has to start below them.
-    let top = 12
+    let top = 16
         + theme::titlebar_inset(ui.ctx()) as i8
         + super::linux_left_controls_inset(ui.ctx()) as i8;
     let beside = if app.show_queue_panel
@@ -576,8 +576,8 @@ pub(super) fn show_animated(app: &mut App, ui: &mut egui::Ui, open: f32) {
         .frame(super::panel_frame(
             app,
             Frame::new().fill(palette.panel).inner_margin(Margin {
-                left: 12,
-                right: 8,
+                left: 16,
+                right: 16,
                 top,
                 bottom: if expanded_art { 0 } else { 8 },
             }),
@@ -587,7 +587,10 @@ pub(super) fn show_animated(app: &mut App, ui: &mut egui::Ui, open: f32) {
         panel = panel.resizable(false).exact_size(app.settings.sidebar_width.clamp(*fit.range.start(), *fit.range.end()) * open);
     }
     let response = panel.show(ui, |ui| {
-        super::glass::panel_at(app, ui, ui.max_rect().expand2(vec2(10.0, top as f32)), app.settings.library_opacity);
+        let body = super::panel_layout::surface_rect(ui.max_rect(), Margin {
+            left: 16, right: 16, top, bottom: if expanded_art { 0 } else { 8 },
+        });
+        super::glass::panel_at(app, ui, body, app.settings.library_opacity);
         let art_rect = expanded_art.then(|| expanded_art_rect(ui));
         if let Some(rect) = art_rect.filter(|_| !floating_art) {
             reserve_expanded_art(ui, rect);
@@ -1054,8 +1057,8 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     let page = app.page().clone();
     let locale = app.locale;
     ui.add_space(4.0);
-    theme::text(ui, gettext(locale, "Library").into_owned(), theme::semibold(22.0), palette.text);
-    ui.add_space(18.0);
+    theme::text(ui, gettext(locale, "Library").into_owned(), theme::semibold(20.0), palette.text);
+    ui.add_space(12.0);
     if nav_row(
         ui,
         &palette,

@@ -18,6 +18,7 @@ mod lyrics;
 pub mod new_releases;
 mod now_playing;
 pub mod player_bar;
+pub mod panel_layout;
 mod prerelease;
 pub mod queue;
 pub mod radio;
@@ -127,7 +128,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         lyrics::immersive_click(app, ui);
         devices::popup(app, ctx);
         dialogs::show(app, ctx);
-        toasts(app, ctx, theme::PLAYER_BAR_HEIGHT + 16.0);
+        toasts(app, ctx, panel_layout::player_height(app.settings.separate_panels) + 16.0);
         return;
     }
     if titlebar_spans_window(cfg!(target_os = "macos"), fastframe_titlebar::enabled()) {
@@ -171,7 +172,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     dialogs::show(app, ctx);
     update::show(app, ctx);
     widgets::drag_ghost(ctx, &app.palette, app.locale);
-    toasts(app, ctx, theme::PLAYER_BAR_HEIGHT + 16.0);
+    toasts(app, ctx, panel_layout::player_height(app.settings.separate_panels) + 16.0);
     caption_buttons(ui, &app.palette, app.locale);
     fastframe_titlebar::resize(ui);
 }

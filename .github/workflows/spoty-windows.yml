@@ -48,6 +48,10 @@ jobs:
           $binary = Join-Path $PWD 'target\x86_64-pc-windows-msvc\release\spoty.exe'
           Copy-Item -LiteralPath $binary -Destination 'dist\spoty-visual-check.exe'
           Copy-Item -LiteralPath $production -Destination $binary -Force
+      - name: Check Discord IPC and playback presence
+        run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib discord::tests
+      - name: Check player bounds and responsive panel layout
+        run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib ui::panel_layout::tests
       - name: Check startup lifetime and actual Soloist readiness
         run: cargo test --locked --release --target x86_64-pc-windows-msvc --no-default-features --lib ui::startup::tests
       - name: Check header joins the glass background

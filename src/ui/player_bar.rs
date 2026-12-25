@@ -47,22 +47,23 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let fill = eased_fill(ui.ctx(), palette.panel, app.now_playing_tint());
     egui::Panel::bottom("player-bar")
-        .exact_size(theme::PLAYER_BAR_HEIGHT)
+        .exact_size(super::panel_layout::player_height(app.settings.separate_panels))
         .resizable(false)
         .show_separator_line(false)
         .frame(super::panel_frame(
             app,
             Frame::new()
                 .fill(fill)
-                .inner_margin(Margin::symmetric(16, 0)),
+                .inner_margin(Margin::symmetric(16, 10)),
             super::PanelSide::Bottom,
         ))
         .show(ui, |ui| {
-            super::glass::panel_at(app, ui, ui.max_rect().expand2(vec2(16.0, 0.0)), app.settings.player_opacity);
+            let body = super::panel_layout::surface_rect(ui.max_rect(), Margin::symmetric(16, 10));
+            super::glass::panel_at(app, ui, body, app.settings.player_opacity);
             let rect = ui.max_rect();
             let now = app.now_playing();
             // The whole bar, margins included, behind everything else.
-            let behind = rect.expand2(vec2(16.0, 0.0));
+            let behind = body;
             if visualizer(app, ui, behind, now.as_ref()) {
                 theme::visualiser_frame(ui.ctx(), app.visualiser_fps());
             }
@@ -97,14 +98,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     egui::Stroke::new(1.0, palette.outline),
                 );
             }
-            let width = rect.width();
-            let side = (width * 0.3).clamp(200.0, 420.0);
+            let (left, center) = super::panel_layout::player_regions(rect, transport_width());
+            let side = left.width();
             let cy = rect.center().y;
-            let left = Rect::from_min_max(rect.min, pos2(rect.left() + side, rect.bottom()));
-            let center = Rect::from_min_max(
-                pos2(rect.left() + side, rect.top()),
-                pos2(rect.right() - side, rect.bottom()),
-            );
 
             // egui's cross-axis centring is unreliable across nested layouts of
             // mixed heights, so each region is placed in an explicit band that
@@ -425,7 +421,7 @@ fn eased_fill(ctx: &egui::Context, panel: Color32, tint: Option<Color32>) -> Col
 fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option<&NowPlaying>) {
     let palette = app.palette;
     let cy = region.center().y;
-    let cover_rect = Rect::from_min_size(pos2(region.left() + 4.0, cy - 32.0), Vec2::splat(64.0));
+    let cover_rect = super::panel_layout::player_cover(region);
 
     let Some(now) = now else {
         super::widgets::paint_cover(ui, &palette, None, cover_rect, 6.0, Icon::Music, None);

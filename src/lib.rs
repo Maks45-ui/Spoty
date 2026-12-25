@@ -16,6 +16,7 @@ pub mod credentials;
 #[cfg(any(test, feature = "demo"))]
 pub mod demo;
 pub mod device_history;
+mod discord;
 pub mod emoji;
 pub mod eq;
 pub mod history;

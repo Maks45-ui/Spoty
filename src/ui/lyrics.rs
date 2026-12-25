@@ -153,7 +153,7 @@ pub(super) fn now_playing_card(app: &mut App, ui: &mut egui::Ui, now: &NowPlayin
         .fill(palette.surface)
         .stroke(egui::Stroke::new(1.0, palette.outline))
         .corner_radius(14)
-        .inner_margin(Margin::same(14))
+        .inner_margin(Margin::same(12))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             egui::Sides::new().shrink_left().show(
@@ -308,10 +308,11 @@ fn lyrics_text(app: &mut App, ui: &mut egui::Ui, now: &NowPlaying, in_card: bool
                     crate::motion::seconds(ui.ctx(), LIGHT_UP_SECONDS),
                 );
                 let color = blend(quiet, palette.accent, lit);
+                let size = if in_card && ui.available_width() < 280.0 { 17.0 } else { LINE_SIZE };
                 let font = if lit > 0.5 {
-                    theme::bold(LINE_SIZE)
+                    theme::bold(size)
                 } else {
-                    theme::regular(LINE_SIZE)
+                    theme::regular(size)
                 };
                 // A timed line with no words is the band playing on.
                 let text = if line.text.is_empty() && lyrics.synced {

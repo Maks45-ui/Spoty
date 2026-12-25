@@ -27,11 +27,12 @@ pub(super) fn side_panel(app: &mut App, ui: &mut egui::Ui) {
             app,
             Frame::new()
                 .fill(palette.panel)
-                .inner_margin(Margin::symmetric(16, 12)),
+                .inner_margin(Margin::same(16)),
             super::PanelSide::Right,
         ));
     let response = panel.show(ui, |ui| {
-        super::glass::panel(app, ui, app.settings.panel_opacity);
+        let body = super::panel_layout::surface_rect(ui.max_rect(), Margin::same(16));
+        super::glass::panel_at(app, ui, body, app.settings.panel_opacity);
         let controls =
             super::window_controls_reservation(ui.ctx(), true, false, ui.available_width());
         ui.add_space(controls.queue_top);
@@ -67,14 +68,21 @@ pub(super) fn side_panel(app: &mut App, ui: &mut egui::Ui) {
                 }
             },
         );
-        ui.add_space(14.0);
+        ui.add_space(12.0);
         let old_content = app.settings.right_panel_content;
-        ui.horizontal_wrapped(|ui| {
+        let columns = super::panel_layout::tab_columns(ui.available_width());
+        let tab_width = ((ui.available_width() - 6.0 * (columns - 1) as f32) / columns as f32).max(0.0);
+        egui::Grid::new("now-playing-tabs").num_columns(columns).spacing(egui::vec2(6.0, 6.0)).show(ui, |ui| {
             for (index, title) in ["Lyrics", "Queue", "Album", "Recent"].iter().enumerate() {
-                if ui.selectable_label(old_content == index as u8, gettext(app.locale, title)).clicked() {
+                let label = gettext(app.locale, title);
+                let button = egui::Button::selectable(old_content == index as u8,
+                    egui::RichText::new(label.as_ref()).font(theme::medium(13.0)))
+                    .wrap_mode(egui::TextWrapMode::Truncate).corner_radius(10);
+                if ui.add_sized([tab_width, 30.0], button).on_hover_text(label.as_ref()).clicked() {
                     app.settings.right_panel_content = index as u8;
                     app.actions.push(Action::SettingsChanged);
                 }
+                if (index + 1) % columns == 0 { ui.end_row(); }
             }
         });
         if app.settings.right_panel_content == 1
@@ -85,7 +93,7 @@ pub(super) fn side_panel(app: &mut App, ui: &mut egui::Ui) {
         if app.settings.right_panel_content == 3 && !app.recents.loaded_once && !app.recents.loading {
             app.actions.push(Action::LoadMoreRecents);
         }
-        ui.add_space(10.0);
+        ui.add_space(12.0);
         egui::ScrollArea::vertical()
             .id_salt(PANEL_ID)
             .auto_shrink([false, false])
@@ -184,13 +192,13 @@ fn track(app: &mut App, ui: &mut egui::Ui, now: &NowPlaying) {
         .fill(metadata_fill)
         .stroke(Stroke::new(1.0, palette.outline))
         .corner_radius(14)
-        .inner_margin(Margin::same(14))
+        .inner_margin(Margin::same(12))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             let title = crate::bidi::layout(
                 ui.painter(),
                 &now.title,
-                theme::bold(24.0),
+                theme::bold(if ui.available_width() < 280.0 { 20.0 } else { 24.0 }),
                 palette.text,
                 ui.available_width(),
                 2,
@@ -200,8 +208,10 @@ fn track(app: &mut App, ui: &mut egui::Ui, now: &NowPlaying) {
                 .on_hover_text(&now.title);
             if !now.subtitle.is_empty() {
                 ui.add_space(2.0);
-                theme::text(ui, &now.subtitle, theme::regular(14.0), palette.secondary)
-                    .on_hover_text(&now.subtitle);
+                let subtitle = crate::bidi::layout(ui.painter(), &now.subtitle,
+                    theme::regular(13.0), palette.secondary, ui.available_width(), 2,
+                    Some(crate::bidi::ELLIPSIS));
+                ui.add(egui::Label::new(subtitle).selectable(false)).on_hover_text(&now.subtitle);
             }
             if let Some(page) = page
                 && !now.album_name.is_empty()
@@ -210,7 +220,11 @@ fn track(app: &mut App, ui: &mut egui::Ui, now: &NowPlaying) {
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
                     theme::icon(ui, Icon::Disc, 15.0, palette.secondary);
-                    if theme::link(ui, &now.album_name, theme::medium(13.0), palette.text)
+                    let album = crate::bidi::layout(ui.painter(), &now.album_name,
+                        theme::medium(12.0), palette.text, ui.available_width(), 1,
+                        Some(crate::bidi::ELLIPSIS));
+                    if ui.add(egui::Label::new(album).sense(Sense::click()))
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
                         .on_hover_text(&now.album_name)
                         .clicked()
                     {

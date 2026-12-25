@@ -6759,7 +6759,7 @@ mod tests {
 
         // The play button, in the middle of the bar, is still the play button.
         app.actions.clear();
-        let play = egui::pos2(640.0, 800.0 - crate::theme::PLAYER_BAR_HEIGHT / 2.0 - 10.0);
+        let play = egui::pos2(640.0, 800.0 - crate::ui::panel_layout::player_height(app.settings.separate_panels) / 2.0 - 8.0);
         draw(&mut app, pointer_click(play, egui::PointerButton::Primary));
         assert!(
             !app.actions
@@ -6820,7 +6820,7 @@ mod tests {
         assert!(draw(&mut app, empty).iter().any(|text| text == tip));
 
         // #when the pointer moves onto the play button
-        let play = egui::pos2(640.0, 800.0 - crate::theme::PLAYER_BAR_HEIGHT / 2.0 - 10.0);
+        let play = egui::pos2(640.0, 800.0 - crate::ui::panel_layout::player_height(app.settings.separate_panels) / 2.0 - 8.0);
         for _ in 0..3 {
             draw(&mut app, play);
         }
@@ -11418,12 +11418,13 @@ mod tests {
             vec![egui::Event::PointerMoved(start + egui::vec2(15.0, -10.0))],
         );
         egui::DragAndDrop::payload::<DragTrack>(&ctx).expect("a reorderable queue row drags");
+        let bottom_edge = 800.0 - crate::ui::panel_layout::player_height(app.settings.separate_panels) - 14.0;
         frame_events(
             &ctx,
             &mut app,
             vec![egui::Event::PointerMoved(egui::pos2(
                 start.x,
-                800.0 - crate::theme::PLAYER_BAR_HEIGHT - 14.0,
+                bottom_edge,
             ))],
         );
         for _ in 0..400 {
@@ -11525,7 +11526,7 @@ mod tests {
                 node.role() == Role::Button
                     && node.label() == Some("Queue")
                     && node.bounds().is_some_and(|bounds| {
-                        bounds.y0 >= f64::from(800.0 - crate::theme::PLAYER_BAR_HEIGHT)
+                        bounds.y0 >= f64::from(800.0 - crate::ui::panel_layout::player_height(app.settings.separate_panels))
                     })
             })
             .expect("the player bar's Queue button")
@@ -12602,12 +12603,13 @@ mod tests {
                 vec![egui::Event::PointerMoved(pos + egui::vec2(12.0, 0.0))],
             );
             assert!(egui::DragAndDrop::has_payload_of_type::<DragEntry>(&ctx));
+            let bottom_edge = 800.0 - crate::ui::panel_layout::player_height(app.settings.separate_panels) - 14.0;
             accessible_frame(
                 &ctx,
                 &mut app,
                 vec![egui::Event::PointerMoved(egui::pos2(
                     112.0,
-                    800.0 - crate::theme::PLAYER_BAR_HEIGHT - 14.0,
+                    bottom_edge,
                 ))],
             );
             for _ in 0..400 {

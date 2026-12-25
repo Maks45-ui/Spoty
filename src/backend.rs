@@ -1201,6 +1201,7 @@ pub use fastframe_shell::Waker;
 
 /// The interface's handle to the runtime.
 pub struct Backend {
+    pub(crate) discord: Option<crate::discord::Presence>,
     pub soloist_output_volume: crate::soloist::OutputVolume,
     commands: mpsc::UnboundedSender<Command>,
     events: std::sync::mpsc::Receiver<Event>,
@@ -1270,6 +1271,7 @@ impl Backend {
             })
         };
         let art = ArtLoader::new(http.clone(), runtime.handle().clone(), dirs.art_cache_dir());
+        let discord = (!cfg!(test)).then(|| crate::discord::Presence::spawn(runtime.handle()));
         let activity = Arc::new(NetActivity::default());
 
         let soloist_output_volume = crate::soloist::OutputVolume::default();
@@ -1305,6 +1307,7 @@ impl Backend {
 
         Self {
             soloist_output_volume,
+            discord,
             commands: command_tx,
             events: event_rx,
             art,
@@ -1356,6 +1359,9 @@ impl Backend {
     #[cfg_attr(not(any(test, feature = "demo")), allow(dead_code))]
     pub fn set_offline(&mut self, offline: bool) {
         self.offline = offline;
+        if offline {
+            self.discord = None;
+        }
     }
 
     pub fn send(&self, command: Command) {
@@ -1732,6 +1738,7 @@ impl Backend {
     }
 
     pub fn shutdown(&mut self) {
+        self.discord = None;
         self.send(Command::Shutdown);
         if let Some(thread) = self.thread.take() {
             let _ = thread.join();

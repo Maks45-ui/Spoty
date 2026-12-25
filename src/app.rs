@@ -14634,6 +14634,17 @@ impl App {
         }
         self.apply_actions(ctx);
         self.sync_media_controls(ctx);
+        if self
+            .backend
+            .discord
+            .as_ref()
+            .is_some_and(|presence| presence.due())
+        {
+            let playing = self.now_playing_live();
+            if let Some(presence) = &mut self.backend.discord {
+                presence.update(playing.as_ref());
+            }
+        }
         self.sync_window_title(ctx);
         self.remember_geometry(ctx);
         #[cfg(target_os = "macos")]
