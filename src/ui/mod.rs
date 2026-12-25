@@ -27,6 +27,7 @@ pub mod show;
 pub mod sidebar;
 pub mod skin_cards;
 mod soloist;
+mod startup;
 pub mod topbar;
 mod update;
 pub mod widgets;
@@ -69,6 +70,18 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     }
     let ctx = ui.ctx().clone();
     let ctx = &ctx;
+    if startup::intro(app, ui) {
+        caption_buttons(ui, &app.palette, app.locale);
+        fastframe_titlebar::resize(ui);
+        return;
+    }
+    #[cfg(feature = "demo")]
+    if app.demo_startup_wave == 2 {
+        startup::loading(app, ui);
+        caption_buttons(ui, &app.palette, app.locale);
+        fastframe_titlebar::resize(ui);
+        return;
+    }
     keys::handle(app, ctx);
     for path in winamp::dropped_skins(ctx) {
         app.actions.push(Action::InstallSkin(path));
@@ -76,6 +89,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let signed_in = app.is_connected() && app.user.is_some();
     let connecting = matches!(app.auth, AuthStatus::Connecting | AuthStatus::Starting)
         || (app.is_connected() && app.user.is_none());
+    if !signed_in && connecting && app.soloist_view() == crate::app::SoloistView::Loading {
+        player_bar::end_tint_session(ctx);
+        startup::loading(app, ui);
+        caption_buttons(ui, &app.palette, app.locale);
+        fastframe_titlebar::resize(ui);
+        return;
+    }
     if !signed_in {
         player_bar::end_tint_session(ctx);
         login::show(app, ui, connecting);
@@ -89,7 +109,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if soloist_view != crate::app::SoloistView::App {
         player_bar::end_tint_session(ctx);
         if soloist_view == crate::app::SoloistView::Loading {
-            login::show(app, ui, true);
+            startup::loading(app, ui);
         } else {
             soloist::onboarding(app, ui);
         }

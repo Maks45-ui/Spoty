@@ -476,6 +476,8 @@ pub struct App {
     pub demo_windows_controls: bool,
     #[cfg(feature = "demo")]
     pub demo_compact_player: bool,
+    #[cfg(feature = "demo")]
+    pub demo_startup_wave: u8,
     applied_dark: Option<bool>,
     /// Reveals new colours from the middle of the window outwards.
     theme_transition: fastframe_theme::Transition,
@@ -1282,6 +1284,8 @@ impl App {
             demo_windows_controls: false,
             #[cfg(feature = "demo")]
             demo_compact_player: false,
+            #[cfg(feature = "demo")]
+            demo_startup_wave: 0,
             applied_dark: None,
             theme_transition: fastframe_theme::Transition::default(),
             reveal_theme_changes: true,

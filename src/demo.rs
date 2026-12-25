@@ -1584,6 +1584,17 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     url: "https://spotifast.rocks/download/".into(),
                 });
             }
+            "startup-wave" | "wave-loading" | "wave-verifying" => {
+                app.demo_startup_wave = if surface == "startup-wave" { 1 } else { 2 };
+                app.soloist_settled = false;
+                app.settings.soloist_enabled = true;
+                app.soloist_onboarding = crate::settings::SoloistOnboarding::Complete;
+                app.soloist_device_id = None;
+                app.soloist_status_at = std::time::Instant::now();
+                app.soloist_status = if surface == "wave-verifying" {
+                    crate::soloist::Status::Ready { name: "Spoty Soloist".into(), version: "demo".into(), expires: 0 }
+                } else { crate::soloist::Status::Starting };
+            }
             "rustify-layout" => {
                 if app.now_playing_panel_visible() {
                     app.actions.push(Action::ToggleNowPlayingPanel);

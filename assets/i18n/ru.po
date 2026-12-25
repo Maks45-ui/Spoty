@@ -4806,3 +4806,24 @@ msgstr "Экспорт темы"
 
 msgid "Play / pause"
 msgstr "Пауза / воспроизведение"
+
+msgid "To the rhythm of your day"
+msgstr "В ритме вашего дня"
+
+msgid "Skip"
+msgstr "Пропустить"
+
+msgid "Preparing your player"
+msgstr "Настраиваем плеер"
+
+msgid "Launch"
+msgstr "Запуск"
+
+msgid "Session"
+msgstr "Сеанс"
+
+msgid "Readiness"
+msgstr "Готовность"
+
+msgid "Soloist is ready."
+msgstr "Soloist готов к воспроизведению."
